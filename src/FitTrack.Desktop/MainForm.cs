@@ -35,7 +35,7 @@ public sealed class MainForm : Form
     private List<Package> packages = [];
     private bool busy;
     private string? geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-    private string geminiModel = Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? "gemini-4-neon";
+    private string geminiModel = GeminiAssistant.ResolveModel();
 
     public MainForm()
     {
@@ -318,21 +318,39 @@ public sealed class MainForm : Form
         var value = string.IsNullOrWhiteSpace(key.Text) ? geminiKey : key.Text.Trim();
         if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(model.Text))
             throw new InvalidOperationException("API anahtarını ve modeli girin.");
+        geminiModel = GeminiAssistant.ResolveModel(model.Text);
         geminiKey = value;
-        geminiModel = model.Text.Trim();
         return true;
     }
 
     private async Task AnalyzeAsync()
     {
         if (string.IsNullOrWhiteSpace(geminiKey) && !ConfigureGemini()) return;
-        var totals = await Service.DashboardAsync(); analysis.Text = "Gemini yanıtı bekleniyor…";
-        try { analysis.Text = await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        Dashboard totals;
+        try { totals = await Service.DashboardAsync(); }
+        catch
         {
-            analysis.Text = "Gemini'ye ulaşılamadı. İnternet bağlantısını kontrol edip yeniden deneyin.";
+            analysis.Text = "İşletme özeti hazırlanamadı. Analiz başlatılmadı.";
+            return;
         }
-        catch { analysis.Text = "Analiz tamamlanamadı. API anahtarı, model ve bağlantı ayarlarını kontrol edin."; throw; }
+        using var cancellation = new CancellationTokenSource();
+        // The normal button handler ignores clicks while an operation is busy.
+        using var cancel = new Button { Text = "Analizi iptal et", AutoSize = true, Height = 40 };
+        cancel.Click += (_, _) =>
+        {
+            cancel.Enabled = false;
+            cancellation.Cancel();
+        };
+        tools.Controls.Add(cancel);
+        try
+        {
+            analysis.Text = "Gemini yanıtı bekleniyor…";
+            analysis.Text = await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token);
+        }
+        catch (Exception error)
+        {
+            analysis.Text = GeminiAssistant.ErrorMessage(error, cancellation.Token);
+        }
     }
     private async Task ExportAsync()
     {

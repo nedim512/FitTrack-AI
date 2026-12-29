@@ -17,6 +17,91 @@ async Task Reject(Func<Task> action, string message)
     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { Verify(true, message); return; }
     throw new Exception(message);
 }
+async Task CheckGeminiAsync(Dashboard totals, string marker)
+{
+    var previousModel = Environment.GetEnvironmentVariable("GEMINI_MODEL");
+    var handler = new StubHandler();
+    using var client = new HttpClient(handler);
+    var assistant = new GeminiAssistant(client);
+    try
+    {
+        foreach (var setting in new string?[] { null, "  ", "bad/model" })
+        {
+            Environment.SetEnvironmentVariable("GEMINI_MODEL", setting);
+            await assistant.AnalyzeAsync(totals, "test-key");
+            Verify(handler.Path == "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+                $"Eksik veya geçersiz model ayarında Gemini 3.5 Flash Lite ({setting ?? "tanımsız"})");
+        }
+        Environment.SetEnvironmentVariable("GEMINI_MODEL", " test-model ");
+        var result = await assistant.AnalyzeAsync(totals, "test-key");
+        Verify(handler.Path == "/v1beta/models/test-model:generateContent", "Ortam modeli öncelikli");
+        Verify(result == "Test analiz" && !handler.Body.Contains(marker) && handler.Body.Contains("TotalMembers"),
+            "Gemini istek/yanıt ve anonim toplu veri sözleşmesi (taklit HTTP)");
+        await assistant.AnalyzeAsync(totals, "test-key", "session-model");
+        Verify(handler.Path == "/v1beta/models/session-model:generateContent", "Oturum seçimi ortam modelini geçersiz kılıyor");
+        await Reject(() => assistant.AnalyzeAsync(totals, "test-key", "bad/model"), "Geçersiz oturum modeli reddediliyor");
+        await Reject(() => assistant.AnalyzeAsync(totals, ""), "Eksik Gemini anahtarı açık hata veriyor");
+        await CheckGeminiErrorsAsync(totals);
+    }
+    finally { Environment.SetEnvironmentVariable("GEMINI_MODEL", previousModel); }
+}
+
+async Task CheckGeminiErrorsAsync(Dashboard totals)
+{
+    async Task<string> Failure(Func<CancellationToken, Task<HttpResponseMessage>> send,
+        CancellationToken userToken = default, int timeoutMs = 2000)
+    {
+        var handler = new FailureHandler(send);
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(timeoutMs) };
+        try
+        {
+            await new GeminiAssistant(client).AnalyzeAsync(totals, "test-key", "test-model", userToken);
+        }
+        catch (Exception error)
+        {
+            if (handler.Count != 1) throw new Exception("Beklenmeyen istek sayısı.");
+            return GeminiAssistant.ErrorMessage(error, userToken);
+        }
+        throw new Exception("Hata bekleniyordu.");
+    }
+
+    static async Task<HttpResponseMessage> WaitAsync(CancellationToken token)
+    {
+        await Task.Delay(Timeout.Infinite, token);
+        throw new InvalidOperationException();
+    }
+
+    var timeout = await Failure(WaitAsync, timeoutMs: 60);
+    Verify(timeout.Contains("zaman aşımı"), "Kısa istemci zaman aşımı");
+    using var user = new CancellationTokenSource();
+    var cancelled = await Failure(token =>
+    {
+        user.Cancel();
+        return WaitAsync(token);
+    }, user.Token);
+    Verify(cancelled == "Analizi iptal ettiniz.", "Kullanıcı iptali");
+    var unknown = await Failure(_ => throw new OperationCanceledException("test-detail"));
+    Verify(unknown == "Gemini isteği tamamlanmadan iptal edildi.", "Kaynağı belirsiz iptal");
+    var connection = await Failure(_ => throw new HttpRequestException("test-detail"));
+    Verify(connection == "Gemini ile bağlantı kurulamadı veya veri aktarımı kesildi.", "Bağlantı hatası");
+    foreach (int status in new[] { 400, 401, 403, 404, 429, 500, 503 })
+    {
+        var message = await Failure(_ => Task.FromResult(new HttpResponseMessage((HttpStatusCode)status)
+            { Content = new StringContent("test-detail") }));
+        Verify(message == $"Gemini isteği başarısız (HTTP {status}).", $"HTTP {status} ve güvenli hata metni");
+    }
+    var invalid = await Failure(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new StringContent("test-detail") }));
+    Verify(invalid == "Gemini analizi tamamlanamadı.", "Geçersiz yanıt ayrıntıları gizli");
+}
+
+if (args.Contains("--gemini-only"))
+{
+    await CheckGeminiAsync(new Dashboard(12, 11, 4, 10800, 3600, 4), "Test Üyesi");
+    Console.WriteLine($"{count} kontrol geçti.");
+    return;
+}
+
 var demo = new GymService(AppMode.Demo);
 var standard = new GymService(AppMode.Standard);
 await standard.InitializeAsync(); await demo.InitializeAsync();
@@ -74,19 +159,7 @@ try
     string pdf = Path.Combine(Path.GetTempPath(), "FitTrack-check.pdf");
     PdfReport.Save(pdf, after, "Demo");
     Verify(File.ReadAllBytes(pdf).Take(5).SequenceEqual(Encoding.ASCII.GetBytes("%PDF-")), "Gerçek PDF üretimi");
-    var oldKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-    var oldModel = Environment.GetEnvironmentVariable("GEMINI_MODEL");
-    try
-    {
-        Environment.SetEnvironmentVariable("GEMINI_API_KEY", "test-key");
-        Environment.SetEnvironmentVariable("GEMINI_MODEL", "test-model");
-        var handler = new StubHandler();
-        var result = await new GeminiAssistant(new HttpClient(handler)).AnalyzeAsync(after);
-        Verify(result == "Test analiz" && !handler.Body.Contains(marker) && handler.Body.Contains("TotalMembers"), "Gemini istek/yanıt ve anonim toplu veri sözleşmesi (taklit HTTP)");
-        Environment.SetEnvironmentVariable("GEMINI_API_KEY", null);
-        await Reject(() => new GeminiAssistant().AnalyzeAsync(after), "Eksik Gemini anahtarı açık hata veriyor");
-    }
-    finally { Environment.SetEnvironmentVariable("GEMINI_API_KEY", oldKey); Environment.SetEnvironmentVariable("GEMINI_MODEL", oldModel); }
+    await CheckGeminiAsync(after, marker);
 }
 finally
 {
@@ -99,11 +172,23 @@ finally
 }
 Console.WriteLine($"{count} kontrol geçti.");
 
+sealed class FailureHandler(Func<CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
+{
+    public int Count { get; private set; }
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        Count++;
+        return send(token);
+    }
+}
+
 sealed class StubHandler : HttpMessageHandler
 {
+    public string? Path { get; private set; }
     public string Body { get; private set; } = "";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
+        Path = request.RequestUri?.AbsolutePath;
         Body = await request.Content!.ReadAsStringAsync(token);
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Test analiz\"}]}}]}") };
     }

@@ -2,13 +2,15 @@
 
 Spor salonu üyelik yönetimi için Türkçe Windows masaüstü uygulaması.
 
-Öğretim elemanı, kullanıcının bildirdiği onay doğrultusunda DevExpress yerine standart Windows Forms kullanılmasını kabul etmiştir. Uygulama standart Windows Forms bileşenleri kullanır.
+Öğretim elemanı, DevExpress yerine standart Windows Forms kullanımını onaylamıştır.
+
+[FitTrack AI kaynak kodu](https://github.com/nedim512/FitTrack-AI) özel bir depodadır. Teslim klasöründe kaynak kodun bağımsız bir kopyası, kurulum dosyası, sekiz ekran görüntüsü, örnek PDF ve test sonuçları bulunur.
 
 ## Teknolojiler ve mimari
 
 C#, .NET 10, Windows Forms, PostgreSQL 17, EF Core/Npgsql ve Gemini REST API kullanılır. PDF çıktısı MIT lisanslı PDFsharp ile üretilir. PDFsharp bağımlılığındaki Pkcs paketi güvenlik uyarılarını gidermek için 10.0.16 sürümüne sabitlenmiştir.
 
-- Domain — üye, paket, üyelik, ödeme, ziyaret modelleri ve dashboard özeti.
+- Domain — üye, paket, üyelik, ödeme, ziyaret modelleri ve Genel Bakış özeti.
 - Data — EF Core bağlamı, ilişkiler, mevcut veritabanları için idempotent şema güncellemesi.
 - Application — doğrulama, üyelik işlemleri, tahsilat, giriş/çıkış, Gemini ve PDF üretimi.
 - Desktop — sol navigasyon menüsü, Türkçe formlar ve veri tabloları.
@@ -53,16 +55,24 @@ Eski aktivite prototipinin tabloları mevcut veritabanlarında korunur, uygulama
 ## Gemini
 
 1. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden projeniz için bir anahtar oluşturun.
-2. **Yapay Zekâ Asistanı → Gemini ayarları** bölümünde anahtarınızı maskeli alana yapıştırın. Gerekirse model adını hesabınızda kullanılabilen bir modelle değiştirin.
+2. **Yapay Zekâ Asistanı → Gemini ayarları** bölümünde anahtarınızı maskeli alana yapıştırın. Varsayılan model `gemini-3.5-flash-lite` olarak ayarlıdır.
 3. **Kaydet → Anonim verileri analiz et** düğmelerine basın. Yalnızca Genel Bakış ekranındaki altı toplam ve analiz talimatı gönderilir. API kotası ve ücretler hesaba bağlıdır.
 
-Formdan girilen anahtar sadece o oturumun belleğinde tutulur. İsteğe bağlı olarak `GEMINI_API_KEY` ve `GEMINI_MODEL` ortam değişkenleri okunur. Anahtarınızı paylaşmayın veya kaynak koda yazmayın.
+Açılışta geçerli biçimde tanımlanmış `GEMINI_MODEL` önceliklidir. Değişken tanımsızsa, boşsa veya geçersiz karakter içeriyorsa `gemini-3.5-flash-lite` kullanılır. Varsayılana dönmek için `GEMINI_MODEL` değerini kaldırıp uygulamayı yeniden açın. Modelin hesabınızdaki erişimi ve kotası yerel olarak doğrulanmaz.
 
-API sözleşmesi https://ai.google.dev/api/generate-content üzerinden uygulanmıştır. Gerçek servis doğrulaması için geçerli anahtar ve model gerekir. Otomatik HTTP testi harici servise bağlanmadan istek/yanıt biçimini doğrular.
+**Gemini ayarları** içindeki model seçimi o oturumda önceliklidir. Geçersiz bir model adı kaydedilmez. Formdan girilen anahtar yalnızca oturum belleğinde tutulur. Önceden tanımlanmış `GEMINI_API_KEY` desteği de vardır. Anahtarınızı paylaşmayın veya kaynak koda yazmayın.
+
+Model seçimi ve yanıt işleme kontrollerini sahte HTTP yanıtlarıyla, PostgreSQL veya gerçek API anahtarı gerektirmeden çalıştırabilirsiniz.
+
+```powershell
+dotnet run --project checks/FitTrack.Checks -- --gemini-only
+```
+
+İstemci bir analiz isteği için en fazla 180 saniye bekler. **Analizi iptal et** düğmesi bekleyen isteği iptal eder. Uygulama otomatik olarak tekrar denemez. Zaman aşımı, kullanıcı iptali ve bağlantı hataları ayrı mesajlarla bildirilir. HTTP hata yanıtlarında durum kodu gösterilir. [Gemini API belgeleri](https://ai.google.dev/api/generate-content)
 
 ## PDF
 
-**PDF Raporu → PDF kaydet**, seçili veritabanının güncel Genel Bakış değerlerini Türkçe karakterleri destekleyen gerçek PDF dosyasına yazar. Windows Arial fontları dosyaya gömülür. Bu özellik uygulama çıktısıdır. Yazılı ders raporu ve PowerPoint bu aşamada hazırlanmamıştır.
+**PDF Raporu → PDF kaydet**, seçili veritabanının güncel Genel Bakış değerlerini tek sayfalık PDF dosyasına yazar. Türkçe karakterler için Windows Arial fontları kullanılır.
 
 ## Kurulum paketini yeniden üretme
 
@@ -82,9 +92,13 @@ dotnet publish src/FitTrack.Desktop -c Release -r win-x64 --self-contained true 
 dotnet build FitTrackAI.slnx
 ```
 
-Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Üyelik, ödeme, ziyaret, arşivleme, veritabanı ayrımı, PDF üretimi ve Gemini HTTP sözleşmesi doğrulanır.
+Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Son doğrulamada ayrı bir PostgreSQL 17 konteynerinde 44 otomatik kontrol geçti. Bunların 20'si Gemini ile ilgili yerel kontrollerdir. Debug ve Release derlemeleri sıfır hata ve sıfır uyarıyla tamamlandı.
 
-Windows Forms üzerinde sekiz modülün açılması, mod geçişi, yenileme, arama ve veri giriş formlarının açılıp kapatılması uygulama içi testle kontrol edildi. Gemini için otomatik kontroller taklit HTTP yanıtı kullanır.
+Windows x64 üzerinde mevcut kullanıcı kurulumu güncellendi. Kurulan 296 dosyanın SHA-256 değerleri derleme çıktısıyla eşleşti. Kurulu uygulama ayrı bir PostgreSQL 17 ortamında Demo modunda açıldı. Temiz Windows kurulumu sınanmadı.
+
+Windows Forms testinde sekiz modül açıldı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
+
+Gemini otomatik testleri taklit HTTP yanıtları kullanır. Kullanıcı önceki Demo oturumunda `gemini-3.5-flash-lite` ile başarılı analiz aldığını bildirdi. Son kurulumun gerçek API testi henüz doğrulanmadı.
 
 ### Demo modunda kısa manuel kontrol
 
