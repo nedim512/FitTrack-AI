@@ -1,27 +1,62 @@
 # FitTrack AI
 
-C#, Windows Forms, DevExpress 26.2.3, PostgreSQL ve EF Core ile aktivite takip uygulaması.
+Spor salonu üyelik yönetimi için Türkçe Windows masaüstü uygulaması.
 
-## İlk aşama
+Öğretim elemanı, kullanıcının bildirdiği onay doğrultusunda DevExpress yerine standart Windows Forms kullanılmasını kabul etmiştir. Uygulama standart Windows Forms bileşenleri kullanır.
 
-Domain katmanı modelleri ve aktivite geçmişi arayüzünü, Data katmanı EF Core bağlamını, Application katmanı iş mantığını, Desktop katmanı Türkçe DevExpress ekranını içerir. Mevcut çağrılarla uyumluluk için ActivityService sınıfının ad alanı FitTrack.Data olarak korunmuştur. Aktivite CRUD kodu, ayrı Standard/Demo bağlantıları ve sentetik Demo verileri eklendi. AI entegrasyonu henüz uygulanmadı.
+## Teknolojiler ve mimari
 
-İş katmanı tarih aralığına göre geçmiş ve özet sunar. Özet aktivite sayısını, toplam dakikayı ve aktif gün sayısını içerir. Tarih belirtilmeden yapılan güncellemeler mevcut aktivite tarihini korur. İlk profil oluşturma ve Demo tohumlama işlemleri PostgreSQL işlem kilidiyle eşzamanlı çağrılara karşı korunur. Bu işlevler arayüze henüz bağlanmadı.
+C#, .NET 10, Windows Forms, PostgreSQL 17, EF Core/Npgsql ve Gemini REST API kullanılır. PDF çıktısı MIT lisanslı PDFsharp ile üretilir. PDFsharp bağımlılığındaki Pkcs paketi güvenlik uyarılarını gidermek için 10.0.16 sürümüne sabitlenmiştir.
 
-DevExpress yerel lisans dosyası mevcut. Son derleme DX1000 değerlendirme uyarısı verdi. Kurulu ürünün Support/eula.txt dosyası ve resmî WinForms sözleşmesinin 1.4 maddesi deneme sürümünü değerlendirme amacıyla sınırlar, proje geliştirme ve yeniden dağıtımı yasaklar. Hesaba özel eğitim hakkı ve kesin deneme bitiş tarihi doğrulanmadı. Kaynak https://www.devexpress.com/Support/EULAs/pdf/devexpress-eula-winforms.pdf. Lisans dosyasının bulunması geliştirme ve dağıtım yetkisini tek başına doğrulamaz.
+- Domain — üye, paket, üyelik, ödeme, ziyaret modelleri ve dashboard özeti.
+- Data — EF Core bağlamı, ilişkiler, mevcut veritabanları için idempotent şema güncellemesi.
+- Application — doğrulama, üyelik işlemleri, tahsilat, giriş/çıkış, Gemini ve PDF üretimi.
+- Desktop — sol navigasyon menüsü, Türkçe formlar ve veri tabloları.
+- Checks — gerçek PostgreSQL üzerinde iş akışı kontrolleri ve Gemini HTTP sözleşmesi testi.
 
-## Gereksinimler
+## Modüller
 
-Windows, .NET 10 çalışma zamanı ve uygun SDK, Visual Studio, Docker Desktop ve geçerli DevExpress WinForms kullanım yetkisi gerekir. Bu makinede DevExpress derlemesi DX1000 değerlendirme uyarısı verdi. Arayüz çalıştırma ve dağıtım doğrulaması lisans doğrulaması bekliyor.
+Dashboard toplam üye, aktif üyelik, 7 gün içinde bitecek üyelik, tüm zamanların tahsilatı, kalan borç ve bugünkü ziyaret sayısını gösterir. Günlük ziyaret sınırları bilgisayarın yerel saatine göre hesaplanır, zaman damgaları PostgreSQL'de UTC saklanır.
+
+Üyeler ekranında ekleme, düzenleme, ad/telefon arama, aktif/pasif yapma ve arşivleme bulunur. Arşivleme fiziksel silme yapmaz. Üyelik, ödeme ve ziyaret geçmişi ilgili ekranlarda korunur. Pasif veya arşivlenmiş üye giriş yapamaz. Açık ziyareti olan arşivlenmiş üyenin çıkışı kaydedilebilir.
+
+Paketlerde ad, gün cinsinden süre ve TL fiyatı düzenlenir. Üyelik başlatılırken ücret üyelik kaydına kopyalanır. Paket değişiklikleri geçmiş ücretleri değiştirmez. Başlangıç ve bitiş günleri dahildir. Yenileme ayrı bir üyelik kaydı oluşturur. Aynı üyenin üyelik tarihleri çakışamaz. Dondurulan üyelikte giriş engellenir, devam ettirmede geçen günler bitişe eklenir. Başka üyelikle çakışan uzatma reddedilir. İptal ve dondurmadan önce açık ziyaretin çıkışı alınır.
+
+Ödemeler kısmi tahsilatı destekler. Kalan borcu aşan veya sıfır tahsilat reddedilir. İptal işlemi geçmiş tahsilatları veya sözleşme ücretini değiştirmez, otomatik iade yapmaz. Dashboard borcu tüm üyelik ücretleri eksi tüm tahsilatlar olarak hesaplanır. Para hareketi düzeltme/iade iş akışı bu sürümün kapsamına dahil değildir.
+
+Giriş/çıkış ekranı aktif üye ve geçerli, iptal edilmemiş, dondurulmamış üyelik arar. Aynı üyede birden fazla açık ziyaret engellenir. Ödeme borcu tek başına giriş engeli oluşturmaz.
 
 ## Çalıştırma
 
-Docker Desktop açıkken PowerShell üzerinden `./scripts/Start-Local.ps1 -DatabaseOnly` PostgreSQL konteynerini, `fittrack_standard` ve `fittrack_demo` veritabanlarını oluşturur ve gerçek veritabanı doğrulamasını çalıştırır. Konteyner yalnızca localhost 15432 portuna bağlanır. Mevcut diğer PostgreSQL konteynerlerine dokunulmaz.
+Windows, .NET 10 SDK ve Docker Desktop gerekir. Visual Studio ile `FitTrackAI.slnx` açılabilir.
 
-DevExpress yetkisi doğrulandıktan sonra `./scripts/Start-Local.ps1` arayüzü açar. Mod seçip Bağlan düğmesini kullanın. Mod değiştirmek için uygulamayı yeniden açın. Mevcut ilk aşamada tek kullanıcı profili kullanılır. Aktivite tarihi ekleme günüdür.
+```powershell
+./scripts/Start-Local.ps1
+```
 
-Parola yerelde üretilir ve Git tarafından dışlanan `database.local.json` içinde tutulur. Bağlantılar yalnızca süreç ortamına aktarılır. Lisans dosyaları, API anahtarları ve yerel ayarlar repoya eklenmemelidir.
+Başlatıcı PostgreSQL konteynerini localhost 15432 portunda çalıştırır, `fittrack_standard` ve `fittrack_demo` veritabanlarını oluşturur. Parola yerelde rastgele üretilip Git dışında tutulan `database.local.json` dosyasına yazılır. PostgreSQL verileri Docker biriminde korunur. Parola dosyası mevcut veritabanının parolasıyla birlikte korunmalıdır.
 
-## Kapsam
+Üst menüde mod seçip **Bağlan / Mod değiştir** düğmesine basın. Aynı oturumda modlar arasında geçiş yapılabilir. Demo ilk açılışında 12 sentetik üye, 3 paket, 12 üyelik, 12 ödeme ve 4 kapalı ziyaret eklenir. Standard veritabanına örnek veri eklenmez.
 
-Önceki ana proje promptu bu oturumda bulunamadı. İlk aşama güncel kullanıcı isteği ve sağlanan PDF belgelerine göre başlatıldı. Rapor, PowerPoint, uygulama içi PDF çıktısı, kurulum paketi ve AI entegrasyonu sonraki aşamalardadır.
+Eski aktivite prototipinin tabloları mevcut veritabanlarında korunur, uygulama modellerinden ve arayüzünden kaldırılmıştır. Yeni tablolar işlemsel, tekrar çalıştırılabilir DDL ile eklenir. Şema güncellemesi mevcut kayıtları silmez.
+
+## Gemini
+
+Uygulamayı başlatan süreçte `GEMINI_API_KEY` ve hesabınızda kullanılabilir bir model için `GEMINI_MODEL` ortam değişkenlerini ayarlayın. Anahtarı koda veya Git'e yazmayın. **Anonim verileri analiz et** yalnızca dashboard'un altı sayısal toplamını gönderir. Üye adları, telefonlar, kimlikler ve bireysel kayıtlar gönderilmez. Anahtar yoksa açık uyarı gösterilir. Harici API ücret ve kota koşulları hesaba bağlıdır.
+
+API sözleşmesi https://ai.google.dev/api/generate-content üzerinden uygulanmıştır. Gerçek servis doğrulaması için geçerli anahtar ve model gerekir. Otomatik HTTP testi harici servise bağlanmadan istek/yanıt biçimini doğrular.
+
+## PDF
+
+**PDF Rapor → PDF kaydet**, seçili veritabanının güncel dashboard değerlerini Türkçe karakterleri destekleyen gerçek PDF dosyasına yazar. Windows Arial fontları dosyaya gömülür. Bu özellik uygulama çıktısıdır. Yazılı ders raporu ve PowerPoint bu aşamada hazırlanmamıştır.
+
+## Doğrulama
+
+```powershell
+./scripts/Start-Local.ps1 -DatabaseOnly
+dotnet build FitTrackAI.slnx
+```
+
+Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Üyelik, ödeme, ziyaret, arşivleme, veritabanı ayrımı, PDF üretimi ve Gemini HTTP sözleşmesi doğrulanır. Gerçek Gemini yanıtı ve Windows'taki canlı buton testleri ayrıca doğrulanmalıdır. Bu oturumda uygulama Windows'ta açılmıştır, canlı masaüstü okuma isteği Computer Use tarafından erişim onayı olmadığı için reddedilmiştir.
+
+Yerel Git geçmişi korunmuştur. Henüz GitHub uzak deposu tanımlanmamıştır.
