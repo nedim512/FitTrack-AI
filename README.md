@@ -4,7 +4,17 @@ Spor salonu üyelik yönetimi için Türkçe Windows masaüstü uygulaması.
 
 Öğretim elemanı, DevExpress yerine standart Windows Forms kullanımını onaylamıştır.
 
-[FitTrack AI kaynak kodu](https://github.com/nedim512/FitTrack-AI) özel bir depodadır. Teslim klasöründe kaynak kodun bağımsız bir kopyası, kurulum dosyası, sekiz ekran görüntüsü, örnek PDF ve test sonuçları bulunur.
+## Final teslimi · 1.3.0
+
+[FitTrack AI kaynak deposu](https://github.com/nedim512/FitTrack-AI) ve [uygulama kaynaklarının 1.3.0 sürümü](https://github.com/nedim512/FitTrack-AI/tree/015e26a) üzerinden proje geçmişi incelenebilir. Öğrenci numarası yalnızca yerel akademik teslim kopyalarının kapağında yer alır.
+
+- [Windows x64 kurulum paketi](https://github.com/nedim512/FitTrack-AI/releases/download/v1.3.0/Setup.exe)
+- [Final raporu (PDF)](docs/FitTrack-AI-Final-Rapor.pdf) ve [düzenlenebilir rapor (DOCX)](docs/FitTrack-AI-Final-Rapor.docx)
+- [Türkçe konuşmacı notlarıyla PowerPoint](docs/FitTrack-AI-Sunum.pptx)
+- [Ekranlar, diyaloglar ve kurulum](docs/Ekranlar) ile [yedi diyagram](docs/Diyagramlar)
+- [Örnek işletme özeti](docs/Ornekler/FitTrack-Demo.pdf) ve [doğrulama kayıtları](docs/Testler/Final-Dogrulama.md)
+
+YMH219 için hazırlanan bu bireysel projede öğrenci kapsamı ve gereksinimleri belirledi, görsel tasarımı yönlendirdi, Gemini yapılandırmasını ve canlı denemeleri yaptı. Kod geliştirme, hata giderme, test ve belgelemede ChatGPT ve Codex desteği kullanıldı. Ayrıntılar raporun sonuç bölümündedir.
 
 ## Teknolojiler ve mimari
 
@@ -112,7 +122,7 @@ Windows x64 üzerinde Setup.exe 1.3.0 ile mevcut kullanıcı kurulumu güncellen
 
 Windows Forms testinde sekiz modül 1050×700 ve 1280×820 boyutlarında açıldı. Örnek yanıtta başlık, kalın yazı ve madde işareti doğrulandı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
 
-Gemini otomatik testleri taklit HTTP yanıtları kullanır. Kullanıcı arayüz değişikliği öncesinde canlı Gemini testinin başarıyla tamamlandığını bildirdi. Bu sürümde gerçek API isteği tekrarlanmadı.
+Gemini otomatik testleri taklit HTTP yanıtları kullanır. Kullanıcı arayüz değişikliği öncesinde canlı Gemini testinin başarıyla tamamlandığını bildirdi. Final belge kontrolünde 1.3.0 uygulamasından geçici Demo verileriyle tek bir canlı istek gönderildi ve yanıt alındı. [Canlı yanıtın görünen bölümü](docs/Ekranlar/13-Gemini-Canli.png) kayıtlıdır. Bu deneme 44 otomatik kontrole dahil değildir.
 
 ### Demo modunda kısa manuel kontrol
 

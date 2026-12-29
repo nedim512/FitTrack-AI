@@ -1,0 +1,5 @@
+"Memberships"|"Members"|FOREIGN KEY ("MemberId") REFERENCES "Members"("Id") ON DELETE RESTRICT
+"Memberships"|"Packages"|FOREIGN KEY ("PackageId") REFERENCES "Packages"("Id") ON DELETE RESTRICT
+"Payments"|"Memberships"|FOREIGN KEY ("MembershipId") REFERENCES "Memberships"("Id") ON DELETE RESTRICT
+"Visits"|"Members"|FOREIGN KEY ("MemberId") REFERENCES "Members"("Id") ON DELETE RESTRICT
+"Visits"|"Memberships"|FOREIGN KEY ("MembershipId") REFERENCES "Memberships"("Id") ON DELETE RESTRICT

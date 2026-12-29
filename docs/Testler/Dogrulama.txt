@@ -1,0 +1,13 @@
+FitTrack AI 1.3.0 • Windows x64
+https://github.com/nedim512/FitTrack-AI
+Git 015e26a8bc8f55c0cab01f06aa1c3e30a2970515
+Setup.exe SHA-256 99607ADAB7A494AD47A8B9FB525E35A2B6ADAEBBDCFADEBCAF9CB62BD9058A52
+
+Debug ve Release uyarısız ve hatasız tamamlandı. Geçici PostgreSQL 17 ile 44 kontrol geçti.
+Sekiz modül 1050×700 ve 1280×820 boyutlarında açıldı. Tema değişimi, mod geçişi, arama, yenileme, diyalogların açılması ve iptali sınandı.
+Aranacak üyeler listesinden yenileme onaylandı ve üyelik sayısının bir arttığı kontrol edildi.
+Gerçek Windows DPAPI, ayrı test kaydı ve sahte HTTP ile dört süreçte kayıt, otomatik yükleme, tek istek, değiştirme ve silme geçti.
+PDF üreticisinden Demo çıktısı alındı. Kaydetme penceresi ve tüm kayıt düğmeleri elle denenmedi.
+Kurulum çıkış kodu 0. 296 dosyanın SHA-256 değerleri aynı. Kurulu uygulama yanıt verdi. Demo veritabanında 12 üye oluştu.
+EXE ve Setup simgeleri ile masaüstü kısayolu hedefi doğrulandı. Görev çubuğu görünümü ve temiz Windows kurulumu sınanmadı.
+Canlı Gemini çağrısı tekrarlanmadı.

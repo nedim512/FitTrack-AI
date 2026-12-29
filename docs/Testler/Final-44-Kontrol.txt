@@ -1,0 +1,45 @@
+PASS Demo başlangıcı idempotent
+PASS Boş üye adı reddediliyor
+PASS Üye ekleme ve arama
+PASS Üye düzenleme ve pasif yapma
+PASS Geçersiz paket reddediliyor
+PASS Paket ekleme ve düzenleme
+PASS Pasif üyeye üyelik reddediliyor
+PASS Üyelik tarihleri ve ücret kaydı
+PASS Paket değişince eski üyelik ücreti korunuyor
+PASS Çakışan üyelik reddediliyor
+PASS Kısmi tahsilat ve borç hesabı
+PASS Fazla tahsilat reddediliyor
+PASS Sıfır tahsilat reddediliyor
+PASS Dondurulmuş üyeliğe giriş reddediliyor
+PASS Tekrarlanan açık giriş reddediliyor
+PASS Günlük ziyaret sayısı
+PASS Açık ziyaret varken iptal reddediliyor
+PASS Çıkış kaydı
+PASS Üyelik yenileme geçmişi koruyor
+PASS İptal üyeliğe giriş reddediliyor
+PASS Arşivlenen üye normal listeden gizleniyor
+PASS Arşivleme ödeme ve üyelik geçmişini koruyor
+PASS Standard ve Demo ayrımı
+PASS Gerçek PDF üretimi
+PASS Eksik veya geçersiz model ayarında Gemini 3.5 Flash Lite (tanımsız)
+PASS Eksik veya geçersiz model ayarında Gemini 3.5 Flash Lite (  )
+PASS Eksik veya geçersiz model ayarında Gemini 3.5 Flash Lite (bad/model)
+PASS Ortam modeli öncelikli
+PASS Gemini istek/yanıt ve anonim toplu veri sözleşmesi (taklit HTTP)
+PASS Oturum seçimi ortam modelini geçersiz kılıyor
+PASS Geçersiz oturum modeli reddediliyor
+PASS Eksik Gemini anahtarı açık hata veriyor
+PASS Kısa istemci zaman aşımı
+PASS Kullanıcı iptali
+PASS Kaynağı belirsiz iptal
+PASS Bağlantı hatası
+PASS HTTP 400 ve güvenli hata metni
+PASS HTTP 401 ve güvenli hata metni
+PASS HTTP 403 ve güvenli hata metni
+PASS HTTP 404 ve güvenli hata metni
+PASS HTTP 429 ve güvenli hata metni
+PASS HTTP 500 ve güvenli hata metni
+PASS HTTP 503 ve güvenli hata metni
+PASS Geçersiz yanıt ayrıntıları gizli
+44 kontrol geçti.

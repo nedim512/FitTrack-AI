@@ -1,0 +1,57 @@
+Dashboard { TotalMembers = 12, ActiveMemberships = 11, ExpiringSoon = 4, Revenue = 10800,00, Debt = 3600,00, DailyVisits = 0 }
+Genel Bakış True True True False
+Yenile True True True False
+Genel Bakış
+Üyeler True True True False
+Üye ekle True True True False
+Üye ekle OK
+Düzenle True True True False
+Düzenle OK
+Yenile True True True False
+Ara True True True False
+Search 1
+Ara True True True False
+Üyeler 12
+Paketler True True True False
+Paket ekle True True True False
+Paket ekle OK
+Düzenle True True True False
+Düzenle OK
+Yenile True True True False
+Paketler 3
+Üyelikler True True True False
+Üyelik başlat True True True False
+Üyelik başlat OK
+Yenile True True True False
+Üyelikler 12
+Ödemeler True True True False
+Tahsilat True True True False
+Tahsilat OK
+Yenile True True True False
+Ödemeler 12
+Giriş / Çıkış True True True False
+Giriş kaydet True True True False
+Giriş kaydet OK
+Çıkış kaydet True True True False
+Çıkış kaydet OK
+Yenile True True True False
+Giriş / Çıkış 4
+Yapay Zekâ Asistanı True True True False
+Gemini ayarları True True True False
+Gemini ayarları OK
+Anonim verileri analiz et True True True False
+Anonim verileri analiz et OK
+Yenile True True True False
+Yapay Zekâ Asistanı
+PDF Raporu True True True False
+Yenile True True True False
+PDF Raporu
+Genel Bakış True True True False
+Gece modu True True True False
+Gündüz modu True True True False
+Yapay Zekâ Asistanı True True True False
+Markdown OK
+Genel Bakış True True True False
+Bağlan / Mod değiştir True True True False
+Bağlan / Mod değiştir True True True False
+OK
