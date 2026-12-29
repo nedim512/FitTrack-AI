@@ -29,7 +29,7 @@ public sealed class MainForm : Form
     private readonly TextBox analysis = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
     private readonly Label heading = new() { Dock = DockStyle.Top, Height = 58, Font = new Font("Segoe UI", 22, FontStyle.Bold) };
     private GymService? service;
-    private string page = "Dashboard";
+    private string page = "Genel Bakış";
     private List<Member> members = [];
     private List<Membership> memberships = [];
     private List<Package> packages = [];
@@ -43,25 +43,37 @@ public sealed class MainForm : Form
         var sidebar = new FlowLayoutPanel
         {
             Dock = DockStyle.Left,
-            Width = 215,
+            Width = 215, AutoScroll = true,
             Padding = new Padding(16, 28, 16, 16),
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             BackColor = Color.FromArgb(22, 34, 55)
         };
-        sidebar.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.White, Width = 180, Height = 65, Font = new Font("Segoe UI", 21, FontStyle.Bold) });
-        foreach (string title in new[] { "Dashboard", "Üyeler", "Paketler", "Üyelikler", "Ödemeler", "Giriş / Çıkış", "AI Asistan", "PDF Rapor" })
+        sidebar.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.White, Width = 180, Height = 65, Font = new Font("Segoe UI", 17, FontStyle.Bold) });
+        foreach (string title in new[] { "Genel Bakış", "Üyeler", "Paketler", "Üyelikler", "Ödemeler", "Giriş / Çıkış", "Yapay Zekâ Asistanı", "PDF Raporu" })
         {
             string target = title;
             var button = Button(title, () => NavigateAsync(target));
-            button.Width = 180; button.Height = 46; button.Margin = new Padding(0, 3, 0, 3);
+            button.Padding = Padding.Empty; button.AutoSize = false; button.Width = 180; button.Height = 48; button.Margin = new Padding(0, 3, 0, 3);
             sidebar.Controls.Add(button);
         }
-        var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 58, Padding = new Padding(20, 10, 10, 5), BackColor = Color.White };
+        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(20, 10, 10, 5), BackColor = Color.White };
         mode.Items.AddRange(new object[] { "Standard", "Demo" }); mode.SelectedIndex = 1;
+        mode.SelectedIndexChanged += (_, _) =>
+        {
+            service = null;
+            grid.DataSource = null;
+            status.Text = "Seçilen moda bağlanın.";
+            ShowPage();
+        };
         top.Controls.Add(mode); top.Controls.Add(Button("Bağlan / Mod değiştir", ConnectAsync)); top.Controls.Add(status);
         var body = new Panel { Dock = DockStyle.Fill };
         body.Controls.Add(content); body.Controls.Add(top); Controls.Add(body); Controls.Add(sidebar);
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(231, 236, 244);
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.Black;
+        grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+        grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        grid.DefaultCellStyle.Padding = new Padding(4, 5, 4, 5);
         grid.EnableHeadersVisualStyles = false; grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(231, 236, 244);
         grid.ColumnHeadersHeight = 42; grid.RowTemplate.Height = 36;
         grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 253);
@@ -88,14 +100,14 @@ public sealed class MainForm : Form
         {
             if (busy) return;
             busy = true;
-            UseWaitCursor = true;
+            mode.Enabled = false;
             try { await action(); }
             catch (Exception ex)
             {
                 string message = ex is ArgumentException or InvalidOperationException ? ex.Message : "İşlem tamamlanamadı. Veritabanı bağlantısını ve seçili kaydı kontrol edin.";
                 MessageBox.Show(this, message, "FitTrack AI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            finally { UseWaitCursor = false; busy = false; }
+            finally { busy = false; mode.Enabled = true; }
         };
         return button;
     }
@@ -105,7 +117,9 @@ public sealed class MainForm : Form
         var candidate = new GymService(mode.SelectedIndex == 1 ? AppMode.Demo : AppMode.Standard);
         await candidate.InitializeAsync(); service = candidate;
         status.Text = candidate.Mode == AppMode.Demo ? "Demo • Sentetik veriler" : "Standard • İşletme verileri";
-        search.Clear(); await RefreshAsync();
+        search.Clear();
+        ShowPage();
+        await RefreshAsync();
     }
     private async Task NavigateAsync(string target)
     {
@@ -118,17 +132,18 @@ public sealed class MainForm : Form
         foreach (Control child in tools.Controls.Cast<Control>().ToArray())
             if (child != search) child.Dispose();
         content.Controls.Clear(); tools.Controls.Clear(); heading.Text = page;
-        if (page == "AI Asistan")
+        tools.Enabled = service != null;
+        if (page == "Yapay Zekâ Asistanı")
         {
-            analysis.Text = "Gemini yalnızca anonim dashboard toplamlarını analiz eder. GEMINI_API_KEY ve GEMINI_MODEL ortam değişkenlerini yapılandırın.";
+            analysis.Text = "Gemini yalnızca genel bakıştaki anonim toplamları analiz eder. GEMINI_API_KEY ve GEMINI_MODEL ortam değişkenlerini yapılandırın.";
             content.Controls.Add(analysis); tools.Controls.Add(Button("Anonim verileri analiz et", AnalyzeAsync));
         }
-        else if (page == "PDF Rapor")
+        else if (page == "PDF Raporu")
         {
             content.Controls.Add(new Label { Text = "Seçili modun güncel işletme özetini PDF olarak kaydedin.", Dock = DockStyle.Fill });
             tools.Controls.Add(Button("PDF kaydet", ExportAsync));
         }
-        else if (page != "Dashboard") content.Controls.Add(grid);
+        else if (page != "Genel Bakış") content.Controls.Add(grid);
         tools.Controls.Add(Button("Yenile", RefreshAsync));
         switch (page)
         {
@@ -142,8 +157,8 @@ public sealed class MainForm : Form
                 tools.Controls.Add(Button("Düzenle", () => EditPackageAsync(true))); break;
             case "Üyelikler":
                 tools.Controls.Add(Button("Üyelik başlat", StartAsync));
-                tools.Controls.Add(Button("Yenileme", async () => { await Service.RenewAsync(SelectedId()); await RefreshAsync(); }));
-                tools.Controls.Add(Button("İptal", async () => { if (Confirm("Üyelik iptal edilsin mi? Borç ve geçmiş korunur.")) { await Service.ChangeMembershipAsync(SelectedId(), true); await RefreshAsync(); } }));
+                tools.Controls.Add(Button("Üyeliği yenile", async () => { await Service.RenewAsync(SelectedId()); await RefreshAsync(); }));
+                tools.Controls.Add(Button("Üyeliği iptal et", async () => { if (Confirm("Üyelik iptal edilsin mi? Borç ve geçmiş korunur.")) { await Service.ChangeMembershipAsync(SelectedId(), true); await RefreshAsync(); } }));
                 tools.Controls.Add(Button("Dondur / Devam et", async () => { await Service.ChangeMembershipAsync(SelectedId(), false); await RefreshAsync(); })); break;
             case "Ödemeler": tools.Controls.Add(Button("Tahsilat", PayAsync)); break;
             case "Giriş / Çıkış":
@@ -157,11 +172,12 @@ public sealed class MainForm : Form
     private async Task RefreshAsync()
     {
         var current = Service;
+        grid.DataSource = null;
         members = await current.MembersAsync(); packages = await current.PackagesAsync(); memberships = await current.MembershipsAsync();
         var payments = await current.PaymentsAsync();
         switch (page)
         {
-            case "Dashboard":
+            case "Genel Bakış":
                 var dashboard = await current.DashboardAsync(); ShowPage();
                 var cards = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
                 foreach (var metric in new[] { ("Toplam üye", dashboard.TotalMembers.ToString()), ("Aktif üyelik", dashboard.ActiveMemberships.ToString()),
@@ -169,7 +185,7 @@ public sealed class MainForm : Form
                     ("Kalan borç", Money(dashboard.Debt)), ("Bugünkü ziyaret", dashboard.DailyVisits.ToString()) })
                 {
                     var card = new Panel { Width = 280, Height = 150, Margin = new Padding(0, 0, 18, 18), Padding = new Padding(20), BackColor = Color.White };
-                    card.Controls.Add(new Label { Text = metric.Item2, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 26, FontStyle.Bold), ForeColor = Color.FromArgb(27, 105, 144) });
+                    card.Controls.Add(new Label { Text = metric.Item2, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(27, 105, 144) });
                     card.Controls.Add(new Label { Text = metric.Item1, Dock = DockStyle.Top, Height = 35, ForeColor = Color.DimGray }); cards.Controls.Add(card);
                 }
                 content.Controls.Add(cards); cards.BringToFront(); break;
@@ -190,12 +206,22 @@ public sealed class MainForm : Form
             case "Ödemeler": grid.DataSource = payments.Select(x => new { x.Id, Üye = x.Membership.Member.FullName, Üyelik = x.MembershipId, Tutar = x.Amount, Tarih = x.PaidAt.ToLocalTime() }).ToList(); break;
             case "Giriş / Çıkış": grid.DataSource = (await current.VisitsAsync()).Select(x => new { x.Id, Üye = x.Member.FullName, Giriş = x.EnteredAt.ToLocalTime(), Çıkış = x.ExitedAt?.ToLocalTime(), Durum = x.ExitedAt == null ? "İçeride" : "Çıktı" }).ToList(); break;
         }
+        if (grid.Columns["AdSoyad"] is { } nameColumn) nameColumn.HeaderText = "Ad soyad";
+        foreach (DataGridViewColumn column in grid.Columns)
+        {
+            if (column.ValueType != typeof(decimal)) continue;
+            column.HeaderText += " (TL)";
+            column.DefaultCellStyle.Format = "N2";
+            column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        }
         if (grid.Columns["Id"] is { } idColumn) idColumn.Visible = false;
     }
     private static string MembershipStatus(Membership x)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         if (x.IsCancelled) return "İptal";
+        if (x.Member.IsDeleted) return "Arşivlendi";
+        if (!x.Member.IsActive) return "Üye pasif";
         if (x.FrozenOn != null) return "Donduruldu";
         if (x.EndDate < today) return "Süresi doldu";
         if (x.StartDate > today) return "Planlandı";
@@ -205,7 +231,8 @@ public sealed class MainForm : Form
     private async Task EditMemberAsync(bool edit)
     {
         _ = Service;
-        var item = edit ? members.Single(x => x.Id == SelectedId()) : new Member();
+        var id = edit ? SelectedId() : 0;
+        var item = edit ? members.Single(x => x.Id == id) : new Member();
         using var dialog = new EntryDialog(edit ? "Üye düzenle" : "Üye ekle");
         var name = dialog.TextField("Ad soyad", item.FullName); var phone = dialog.TextField("Telefon", item.Phone);
         var active = dialog.CheckField("Aktif", item.IsActive);
@@ -214,7 +241,8 @@ public sealed class MainForm : Form
     }
     private async Task ToggleMemberAsync()
     {
-        var member = members.Single(x => x.Id == SelectedId());
+        int id = SelectedId();
+        var member = members.Single(x => x.Id == id);
         await Service.SaveMemberAsync(member.Id, member.FullName, member.Phone, !member.IsActive); await RefreshAsync();
     }
     private async Task ArchiveAsync()
@@ -225,7 +253,8 @@ public sealed class MainForm : Form
     private async Task EditPackageAsync(bool edit)
     {
         _ = Service;
-        var item = edit ? packages.Single(x => x.Id == SelectedId()) : new Package { Days = 30 };
+        var id = edit ? SelectedId() : 0;
+        var item = edit ? packages.Single(x => x.Id == id) : new Package { Days = 30 };
         using var dialog = new EntryDialog(edit ? "Paket düzenle" : "Paket ekle");
         var name = dialog.TextField("Paket adı", item.Name); var days = dialog.NumberField("Süre (gün)", item.Days, 1, 3650);
         var price = dialog.NumberField("Fiyat (TL)", item.Price, 0, 99999999, 2);
@@ -272,6 +301,6 @@ public sealed class MainForm : Form
         var totals = await Service.DashboardAsync();
         using var save = new SaveFileDialog { Filter = "PDF dosyası|*.pdf", FileName = $"FitTrack-{Service.Mode}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf" };
         if (save.ShowDialog(this) != DialogResult.OK) return;
-        PdfReport.Save(save.FileName, totals, Service.Mode.ToString()); status.Text = "PDF kaydedildi • " + Path.GetFileName(save.FileName);
+        PdfReport.Save(save.FileName, totals, Service.Mode.ToString()); status.Text = $"{Service.Mode} • PDF kaydedildi";
     }
 }

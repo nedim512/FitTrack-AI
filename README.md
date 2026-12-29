@@ -16,13 +16,13 @@ C#, .NET 10, Windows Forms, PostgreSQL 17, EF Core/Npgsql ve Gemini REST API kul
 
 ## Modüller
 
-Dashboard toplam üye, aktif üyelik, 7 gün içinde bitecek üyelik, tüm zamanların tahsilatı, kalan borç ve bugünkü ziyaret sayısını gösterir. Günlük ziyaret sınırları bilgisayarın yerel saatine göre hesaplanır, zaman damgaları PostgreSQL'de UTC saklanır.
+Genel Bakış toplam üye, aktif üyelik, 7 gün içinde bitecek üyelik, tüm zamanların tahsilatı, kalan borç ve bugünkü ziyaret sayısını gösterir. Günlük ziyaret sınırları bilgisayarın yerel saatine göre hesaplanır, zaman damgaları PostgreSQL'de UTC saklanır.
 
 Üyeler ekranında ekleme, düzenleme, ad/telefon arama, aktif/pasif yapma ve arşivleme bulunur. Arşivleme fiziksel silme yapmaz. Üyelik, ödeme ve ziyaret geçmişi ilgili ekranlarda korunur. Pasif veya arşivlenmiş üye giriş yapamaz. Açık ziyareti olan arşivlenmiş üyenin çıkışı kaydedilebilir.
 
 Paketlerde ad, gün cinsinden süre ve TL fiyatı düzenlenir. Üyelik başlatılırken ücret üyelik kaydına kopyalanır. Paket değişiklikleri geçmiş ücretleri değiştirmez. Başlangıç ve bitiş günleri dahildir. Yenileme ayrı bir üyelik kaydı oluşturur. Aynı üyenin üyelik tarihleri çakışamaz. Dondurulan üyelikte giriş engellenir, devam ettirmede geçen günler bitişe eklenir. Başka üyelikle çakışan uzatma reddedilir. İptal ve dondurmadan önce açık ziyaretin çıkışı alınır.
 
-Ödemeler kısmi tahsilatı destekler. Kalan borcu aşan veya sıfır tahsilat reddedilir. İptal işlemi geçmiş tahsilatları veya sözleşme ücretini değiştirmez, otomatik iade yapmaz. Dashboard borcu tüm üyelik ücretleri eksi tüm tahsilatlar olarak hesaplanır. Para hareketi düzeltme/iade iş akışı bu sürümün kapsamına dahil değildir.
+Ödemeler kısmi tahsilatı destekler. Kalan borcu aşan veya sıfır tahsilat reddedilir. İptal işlemi geçmiş tahsilatları veya sözleşme ücretini değiştirmez, otomatik iade yapmaz. Genel Bakış borcu tüm üyelik ücretleri eksi tüm tahsilatlar olarak hesaplanır. Para hareketi düzeltme/iade iş akışı bu sürümün kapsamına dahil değildir.
 
 Giriş/çıkış ekranı aktif üye ve geçerli, iptal edilmemiş, dondurulmamış üyelik arar. Aynı üyede birden fazla açık ziyaret engellenir. Ödeme borcu tek başına giriş engeli oluşturmaz.
 
@@ -42,13 +42,13 @@ Eski aktivite prototipinin tabloları mevcut veritabanlarında korunur, uygulama
 
 ## Gemini
 
-Uygulamayı başlatan süreçte `GEMINI_API_KEY` ve hesabınızda kullanılabilir bir model için `GEMINI_MODEL` ortam değişkenlerini ayarlayın. Anahtarı koda veya Git'e yazmayın. **Anonim verileri analiz et** yalnızca dashboard'un altı sayısal toplamını gönderir. Üye adları, telefonlar, kimlikler ve bireysel kayıtlar gönderilmez. Anahtar yoksa açık uyarı gösterilir. Harici API ücret ve kota koşulları hesaba bağlıdır.
+Uygulamayı başlatan süreçte `GEMINI_API_KEY` ve hesabınızda kullanılabilir bir model için `GEMINI_MODEL` ortam değişkenlerini ayarlayın. Anahtarı koda veya Git'e yazmayın. **Anonim verileri analiz et** yalnızca Genel Bakış ekranındaki altı sayısal toplamını gönderir. Üye adları, telefonlar, kimlikler ve bireysel kayıtlar gönderilmez. Anahtar yoksa açık uyarı gösterilir. Harici API ücret ve kota koşulları hesaba bağlıdır.
 
 API sözleşmesi https://ai.google.dev/api/generate-content üzerinden uygulanmıştır. Gerçek servis doğrulaması için geçerli anahtar ve model gerekir. Otomatik HTTP testi harici servise bağlanmadan istek/yanıt biçimini doğrular.
 
 ## PDF
 
-**PDF Rapor → PDF kaydet**, seçili veritabanının güncel dashboard değerlerini Türkçe karakterleri destekleyen gerçek PDF dosyasına yazar. Windows Arial fontları dosyaya gömülür. Bu özellik uygulama çıktısıdır. Yazılı ders raporu ve PowerPoint bu aşamada hazırlanmamıştır.
+**PDF Raporu → PDF kaydet**, seçili veritabanının güncel Genel Bakış değerlerini Türkçe karakterleri destekleyen gerçek PDF dosyasına yazar. Windows Arial fontları dosyaya gömülür. Bu özellik uygulama çıktısıdır. Yazılı ders raporu ve PowerPoint bu aşamada hazırlanmamıştır.
 
 ## Doğrulama
 
@@ -57,6 +57,15 @@ API sözleşmesi https://ai.google.dev/api/generate-content üzerinden uygulanm�
 dotnet build FitTrackAI.slnx
 ```
 
-Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Üyelik, ödeme, ziyaret, arşivleme, veritabanı ayrımı, PDF üretimi ve Gemini HTTP sözleşmesi doğrulanır. Gerçek Gemini yanıtı ve Windows'taki canlı buton testleri ayrıca doğrulanmalıdır. Bu oturumda uygulama Windows'ta açılmıştır, canlı masaüstü okuma isteği Computer Use tarafından erişim onayı olmadığı için reddedilmiştir.
+Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Üyelik, ödeme, ziyaret, arşivleme, veritabanı ayrımı, PDF üretimi ve Gemini HTTP sözleşmesi doğrulanır.
 
-Yerel Git geçmişi korunmuştur. Henüz GitHub uzak deposu tanımlanmamıştır.
+Windows Forms üzerinde sekiz modülün açılması, mod geçişi, yenileme, arama ve veri giriş formlarının açılıp kapatılması uygulama içi testle kontrol edildi. Gemini için otomatik kontroller taklit HTTP yanıtı kullanır.
+
+### Demo modunda kısa manuel kontrol
+
+1. Test üyesi ekleyin, telefonunu düzenleyip arayın. Pasif yapın ve tekrar etkinleştirin.
+2. Bir paket kaydedin ve fiyatını 500 TL olarak güncelleyin. Üyeye bu paketi bugün başlatın.
+3. 200 TL tahsil edin. Üyelik borcunun 300 TL olduğunu ve ödemenin geçmişte göründüğünü kontrol edin.
+4. Üyeliği dondurun ve girişin reddedildiğini doğrulayın. Devam ettirin, giriş ve çıkış kaydedin.
+5. Üyeliği yenileyin, yeni dönemi iptal edin. Test üyesini arşivleyip ödeme ve ziyaret geçmişinin korunduğunu kontrol edin.
+6. PDF kaydedin ve Genel Bakış ile karşılaştırın. Geçerli Gemini ayarlarıyla anonim analizi çalıştırıp Türkçe yanıtı kontrol edin.

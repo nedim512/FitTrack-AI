@@ -21,7 +21,7 @@ public sealed class EntryDialog : Form
         control.Width = 410; control.AccessibleName = label; fields.Controls.Add(control); return control;
     }
     public TextBox TextField(string label, string value) => Field(label, new TextBox { Text = value });
-    public CheckBox CheckField(string label, bool value) => Field(label, new CheckBox { Checked = value, Text = label });
+    public CheckBox CheckField(string label, bool value) => Field("Üye durumu", new CheckBox { Checked = value, Text = label });
     public NumericUpDown NumberField(string label, decimal value, decimal min, decimal max, int decimals = 0) =>
         Field(label, new NumericUpDown { Minimum = min, Maximum = max, DecimalPlaces = decimals, Value = Math.Clamp(value, min, max) });
     public DateTimePicker DateField(string label) => Field(label, new DateTimePicker { Format = DateTimePickerFormat.Short });
