@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/checks/">
+    <Project Path="checks/FitTrack.Checks/FitTrack.Checks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/FitTrack.Data/FitTrack.Data.csproj" />
+    <Project Path="src/FitTrack.Desktop/FitTrack.Desktop.csproj" />
+    <Project Path="src/FitTrack.Domain/FitTrack.Domain.csproj" />
+  </Folder>
+</Solution>
