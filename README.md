@@ -60,7 +60,9 @@ Eski aktivite prototipinin tabloları mevcut veritabanlarında korunur, uygulama
 
 Açılışta geçerli biçimde tanımlanmış `GEMINI_MODEL` önceliklidir. Değişken tanımsızsa, boşsa veya geçersiz karakter içeriyorsa `gemini-3.5-flash-lite` kullanılır. Varsayılana dönmek için `GEMINI_MODEL` değerini kaldırıp uygulamayı yeniden açın. Modelin hesabınızdaki erişimi ve kotası yerel olarak doğrulanmaz.
 
-**Gemini ayarları** içindeki model seçimi o oturumda önceliklidir. Geçersiz bir model adı kaydedilmez. Formdan girilen anahtar yalnızca oturum belleğinde tutulur. Önceden tanımlanmış `GEMINI_API_KEY` desteği de vardır. Anahtarınızı paylaşmayın veya kaynak koda yazmayın.
+**Gemini ayarları** içindeki model seçimi o oturumda önceliklidir. Geçersiz bir model adı kaydedilmez. Girilen anahtar Windows DPAPI ile geçerli kullanıcıya bağlı olarak şifrelenir ve yerel uygulama verilerinde tutulur. Demo ve Standard aynı kaydı kullanır. Windows hesabınıza erişen uygulamalar da bu kaydı çözebilir.
+
+Anahtarı bir kez kaydettikten sonra **Anonim verileri analiz et** doğrudan tek istek gönderir. İşlem sırasında ilerleme göstergesi görünür ve isteği iptal edebilirsiniz. Anahtarı değiştirmek için **Gemini ayarları** bölümüne yeni değeri girip kaydedin. Silmek için **Kaydettiğim anahtarı sil** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve onaylayın. Kayıt yoksa önceden tanımlanmış `GEMINI_API_KEY` kullanılır. Yerel kaydı silmek ortam değişkenini veya Google hesabındaki anahtarı silmez. Anahtarınızı paylaşmayın veya kaynak koda yazmayın.
 
 Model seçimi ve yanıt işleme kontrollerini sahte HTTP yanıtlarıyla, PostgreSQL veya gerçek API anahtarı gerektirmeden çalıştırabilirsiniz.
 
@@ -85,7 +87,7 @@ dotnet publish src/FitTrack.Desktop -c Release -r win-x64 --self-contained true 
 
 Çıktı `output/Teslim/Setup.exe` konumundadır.
 
-## Arayüz 1.1
+## Arayüz
 
 Sol menüde turkuaz çizgi açık modülü gösterir. Bağlantı etiketi Demo için sarı, Standard için yeşildir. Üyelik durumları renk ve metinle birlikte gösterilir.
 
@@ -102,7 +104,9 @@ dotnet build FitTrackAI.slnx
 
 Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Son doğrulamada ayrı bir PostgreSQL 17 konteynerinde 44 otomatik kontrol geçti. Bunların 20'si Gemini ile ilgili yerel kontrollerdir. Debug ve Release derlemeleri sıfır hata ve sıfır uyarıyla tamamlandı.
 
-Windows x64 üzerinde Setup.exe 1.1.0 ayrı dizinde doğrulama modunda çalıştırıldı. 296 dosyanın SHA-256 değerleri yayın çıktısıyla eşleşti. Kurulan uygulama geçici PostgreSQL 17 ile Demo modunda açıldı ve 12 üye oluştu. Bu test kısayolları ve kaldırma kaydını değiştirmedi. Yerinde yükseltme ve temiz Windows kurulumu sınanmadı.
+1.2.0 sürümünde ayrı bir test kaydıyla dört Windows Forms sürecinde ilk kayıt, yeniden açılış, iki modda tek tıklama, anahtar değişikliği, silme ve silme sonrasında yeniden giriş doğrulandı. Gerçek Windows DPAPI ve taklit HTTP kullanıldı.
+
+Önceki sürümde Windows x64 üzerinde Setup.exe 1.1.0 ayrı dizinde doğrulama modunda çalıştırıldı. 296 dosyanın SHA-256 değerleri yayın çıktısıyla eşleşti. Kurulan uygulama geçici PostgreSQL 17 ile Demo modunda açıldı ve 12 üye oluştu. Bu test kısayolları ve kaldırma kaydını değiştirmedi. Yerinde yükseltme ve temiz Windows kurulumu sınanmadı.
 
 Windows Forms testinde sekiz modül 1050×700 ve 1280×820 boyutlarında açıldı. Örnek yanıtta başlık, kalın yazı ve madde işareti doğrulandı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
 

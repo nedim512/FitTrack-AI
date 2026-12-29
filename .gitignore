@@ -12,3 +12,4 @@ secrets.json
 *.user
 *.log
 output/
+*.dpapi

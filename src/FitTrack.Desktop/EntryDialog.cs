@@ -11,7 +11,7 @@ public sealed class EntryDialog : Form
         Font = MainForm.Face(15); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 65, Padding = new Padding(24, 8, 8, 8), FlowDirection = FlowDirection.RightToLeft };
         var save = new Button { Text = "Kaydet", DialogResult = DialogResult.OK, Width = 110, Height = 36 };
-        var cancel = new Button { Text = "VazgeÃ§", DialogResult = DialogResult.Cancel, Width = 110, Height = 36 };
+        var cancel = new Button { Text = "Vazgeç", DialogResult = DialogResult.Cancel, Width = 110, Height = 36 };
         ForeColor = MainForm.Ink;
         BackColor = Color.White;
         buttons.BackColor = MainForm.Mint;
@@ -30,11 +30,15 @@ public sealed class EntryDialog : Form
         control.Width = 410; control.AccessibleName = label; fields.Controls.Add(control); return control;
     }
     public TextBox TextField(string label, string value) => Field(label, new TextBox { Text = value });
-    public CheckBox CheckField(string label, bool value) => Field("Ãœye durumu", new CheckBox { Checked = value, Text = label });
+    public CheckBox DeleteKeyOption() => Field("Kayıtlı anahtar", new CheckBox
+    {
+        Text = "Kaydettiğim anahtarı sil", AutoSize = true, ForeColor = Color.Maroon
+    });
+    public CheckBox CheckField(string label, bool value) => Field("Üye durumu", new CheckBox { Checked = value, Text = label });
     public NumericUpDown NumberField(string label, decimal value, decimal min, decimal max, int decimals = 0) =>
         Field(label, new NumericUpDown { Minimum = min, Maximum = max, DecimalPlaces = decimals, Value = Math.Clamp(value, min, max) });
     public DateTimePicker DateField(string label) => Field(label, new DateTimePicker { Format = DateTimePickerFormat.Short });
     public ComboBox ChoiceField(string label, IEnumerable<Choice> values) => Field(label,
         new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = nameof(Choice.Label), DataSource = values.ToList() });
-    public static int Chosen(ComboBox combo) => (combo.SelectedItem as Choice)?.Id ?? throw new InvalidOperationException("SeÃ§im iÃ§in uygun kayÄ±t bulunamadÄ±.");
+    public static int Chosen(ComboBox combo) => (combo.SelectedItem as Choice)?.Id ?? throw new InvalidOperationException("Seçim için uygun kayıt bulunamadı.");
 }

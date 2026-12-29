@@ -34,11 +34,21 @@ public sealed partial class MainForm : Form
     private List<Membership> memberships = [];
     private List<Package> packages = [];
     private bool busy;
-    private string? geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+    private readonly GeminiKeyStore keyStore;
+    private readonly GeminiAssistant assistant;
+    private string? geminiKey;
+    private bool keyUnreadable;
+    private bool savedKey;
+    private readonly Label keyStatus = new() { AutoSize = true, ForeColor = Teal, Padding = new Padding(6, 9, 6, 6) };
     private string geminiModel = GeminiAssistant.ResolveModel();
 
-    public MainForm()
+    public MainForm() : this(GeminiKeyStore.DefaultPath, new GeminiAssistant()) { }
+
+    internal MainForm(string keyPath, GeminiAssistant assistant)
     {
+        keyStore = new GeminiKeyStore(keyPath);
+        this.assistant = assistant;
+        LoadKey();
         Text = "FitTrack AI — Spor Salonu Yönetimi";
         Size = new Size(1280, 820); MinimumSize = new Size(1050, 700);
         ForeColor = Ink; Font = Face(15); StartPosition = FormStartPosition.CenterScreen;
@@ -168,12 +178,12 @@ public sealed partial class MainForm : Form
         foreach (Control child in content.Controls.Cast<Control>().ToArray())
             if (child != grid && child != analysis && child != tools && child != heading) child.Dispose();
         foreach (Control child in tools.Controls.Cast<Control>().ToArray())
-            if (child != search) child.Dispose();
+            if (child != search && child != keyStatus) child.Dispose();
         content.Controls.Clear(); tools.Controls.Clear(); heading.Text = page;
         tools.Enabled = service != null;
         if (page == "Yapay Zekâ Asistanı")
         {
-            RenderAnalysis("## İşletme analizi\nGemini ile üyelik, tahsilat ve ziyaret eğilimlerini değerlendirin.\n\n### Veri gizliliği\n- Yalnızca Genel Bakış ekranındaki altı toplam gönderilir.\n- Üye adları ve telefonlar paylaşılmaz.\n- API anahtarı yalnızca bu oturumda kullanılır.");
+            RenderAnalysis("## İşletme analizi\nGemini ile üyelik, tahsilat ve ziyaret eğilimlerini değerlendirin.\n\n### Veri gizliliği\n- Yalnızca Genel Bakış ekranındaki altı toplam gönderilir.\n- Üye adları ve telefonlar paylaşılmaz.\n- Kaydettiğiniz anahtar Windows hesabınızla şifrelenir.");
             tools.Controls.Add(Button("Gemini ayarları", () => { ConfigureGemini(); return Task.CompletedTask; }));
             content.Controls.Add(ReadingPanel("GEMINI    /    ANONİM ANALİZ", analysis)); tools.Controls.Add(Button("Anonim verileri analiz et", AnalyzeAsync));
         }
@@ -208,6 +218,7 @@ public sealed partial class MainForm : Form
                 tools.Controls.Add(Button("Giriş kaydet", () => VisitAsync(true)));
                 tools.Controls.Add(Button("Çıkış kaydet", () => VisitAsync(false))); break;
         }
+        if (page == "Yapay Zekâ Asistanı") tools.Controls.Add(keyStatus);
         content.Controls.Add(tools); content.Controls.Add(heading);
     }
     private int SelectedId() => grid.CurrentRow?.Cells["Id"].Value is int id ? id : throw new InvalidOperationException("Önce bir kayıt seçin.");
@@ -327,25 +338,75 @@ public sealed partial class MainForm : Form
         if (enter) await Service.CheckInAsync(EntryDialog.Chosen(member)); else await Service.CheckOutAsync(EntryDialog.Chosen(member));
         await RefreshAsync();
     }
+    private void LoadKey()
+    {
+        keyUnreadable = false;
+        try { geminiKey = keyStore.Load(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            keyUnreadable = true;
+            geminiKey = null;
+        }
+        savedKey = geminiKey != null;
+        if (!keyUnreadable) geminiKey ??= Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        keyStatus.ForeColor = keyUnreadable ? Color.Maroon : Teal;
+        keyStatus.Text = keyUnreadable ? "Kayıt okunamadı • Anahtarı yenileyin" :
+            savedKey ? "●  Anahtar kayıtlı" :
+            string.IsNullOrWhiteSpace(geminiKey) ? "Anahtar gerekli" : "●  Ortam anahtarı etkin";
+    }
+
     private bool ConfigureGemini()
     {
+        LoadKey();
         using var dialog = new EntryDialog("Gemini ayarları");
-        var key = dialog.TextField("API anahtarı • Yalnızca bu oturum için", "");
+        dialog.Height = 510;
+        var key = dialog.TextField("API anahtarı • Windows hesabınızla korunur", "");
         key.UseSystemPasswordChar = true;
-        if (!string.IsNullOrWhiteSpace(geminiKey)) key.PlaceholderText = "Boş bırakırsanız mevcut anahtar kullanılır";
-        var model = dialog.TextField("Model", geminiModel);
+        key.PlaceholderText = keyUnreadable ? "Kayıt okunamadı. Yeni anahtar girin" :
+            savedKey ? "Değiştirmek için yeni anahtar girin" :
+            string.IsNullOrWhiteSpace(geminiKey) ? "Anahtarınızı bir kez girin" : "Boş bırakılırsa ortam anahtarı kullanılır";
+        var model = dialog.TextField("Model • Bu oturum", geminiModel);
+        var remove = savedKey || keyUnreadable ? dialog.DeleteKeyOption() : null;
+        if (remove != null)
+            remove.CheckedChanged += (_, _) => key.Enabled = model.Enabled = !remove.Checked;
         if (dialog.ShowDialog(this) != DialogResult.OK) return false;
-        var value = string.IsNullOrWhiteSpace(key.Text) ? geminiKey : key.Text.Trim();
-        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(model.Text))
-            throw new InvalidOperationException("API anahtarını ve modeli girin.");
-        geminiModel = GeminiAssistant.ResolveModel(model.Text);
-        geminiKey = value;
+        if (remove?.Checked == true)
+        {
+            if (!Confirm("Demo ve Standard için kayıtlı anahtar silinsin mi? Varsa ortam anahtarı etkin kalır.")) return false;
+            try { keyStore.Delete(); }
+            catch { throw new InvalidOperationException("Kayıtlı anahtar silinemedi."); }
+            LoadKey();
+            return false;
+        }
+        var selection = GeminiAssistant.ResolveModel(model.Text);
+        var value = key.Text.Trim();
+        if (value.Length == 0 && string.IsNullOrWhiteSpace(geminiKey))
+            throw new InvalidOperationException("API anahtarınızı girin.");
+        if (value.Length > 0)
+        {
+            if (value.Any(c => c < 33 || c > 126))
+                throw new InvalidOperationException("Anahtarın biçimini kontrol edin.");
+            try { keyStore.Save(value); }
+            catch { throw new InvalidOperationException("Anahtar Windows hesabınıza kaydedilemedi."); }
+            LoadKey();
+            if (!savedKey) throw new InvalidOperationException("Anahtar kaydı doğrulanamadı.");
+        }
+        geminiModel = selection;
         return true;
     }
 
     private async Task AnalyzeAsync()
     {
+        LoadKey();
         if (string.IsNullOrWhiteSpace(geminiKey) && !ConfigureGemini()) return;
+        using var progress = new ProgressBar
+        {
+            Dock = DockStyle.Top, Height = 6, Style = ProgressBarStyle.Marquee,
+            MarqueeAnimationSpeed = 25, AccessibleName = "Analiz sürüyor"
+        };
+        analysis.Parent!.Controls.Add(progress);
+        progress.BringToFront();
+        analysis.Text = "İşletme özeti hazırlanıyor…";
         Dashboard totals;
         try { totals = await Service.DashboardAsync(); }
         catch
@@ -355,7 +416,7 @@ public sealed partial class MainForm : Form
         }
         using var cancellation = new CancellationTokenSource();
         // The normal button handler ignores clicks while an operation is busy.
-        using var cancel = new Button { Text = "Analizi iptal et", AutoSize = true, Height = 40 };
+        using var cancel = new Button { Text = "Analizi iptal et", AutoSize = true, MinimumSize = new Size(135, 40), FlatStyle = FlatStyle.Flat, BackColor = Ink, ForeColor = Color.White };
         cancel.Click += (_, _) =>
         {
             cancel.Enabled = false;
@@ -365,7 +426,7 @@ public sealed partial class MainForm : Form
         try
         {
             analysis.Text = "Gemini yanıtı bekleniyor…";
-            RenderAnalysis(await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token));
+            RenderAnalysis(await assistant.AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token));
         }
         catch (Exception error)
         {

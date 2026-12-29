@@ -1,7 +1,7 @@
 [Setup]
 AppId=FitTrackAI.Gym
 AppName=FitTrack AI
-AppVersion=1.1.0
+AppVersion=1.2.0
 Uninstallable=not VerificationInstall
 DefaultDirName={localappdata}\Programs\FitTrack AI
 PrivilegesRequired=lowest
@@ -19,7 +19,7 @@ DisableProgramGroupPage=yes
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Files]
-Source: "..\output\publish\*"; DestDir: "{app}"; Excludes: "*.pdb,*.local.json,.env,*.log"; Flags: ignoreversion recursesubdirs
+Source: "..\output\publish\*"; DestDir: "{app}"; Excludes: "*.pdb,*.local.json,*.dpapi,.env,*.log"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{autoprograms}\FitTrack AI"; Filename: "{app}\FitTrack.Desktop.exe"; Check: not VerificationInstall
