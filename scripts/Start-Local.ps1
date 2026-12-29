@@ -1,8 +1,17 @@
 param([switch]$DatabaseOnly)
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path $PSScriptRoot -Parent
-$settingsPath = Join-Path $workspace 'database.local.json'
+$settingsFolder = Join-Path $env:LOCALAPPDATA 'FitTrackAI'
+New-Item -ItemType Directory -Force -Path $settingsFolder | Out-Null
+$settingsPath = Join-Path $settingsFolder 'database.local.json'
+$legacyPath = Join-Path $workspace 'database.local.json'
+if (!(Test-Path -LiteralPath $settingsPath) -and (Test-Path -LiteralPath $legacyPath)) {
+    Copy-Item -LiteralPath $legacyPath -Destination $settingsPath
+}
 if (!(Test-Path -LiteralPath $settingsPath)) {
+    $volumes = docker volume ls --format '{{.Name}}'
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop çalışmalıdır.' }
+    if ($volumes -contains 'fittrack-postgres-data') { throw 'Mevcut PostgreSQL verileri için database.local.json yedeğini geri yükleyin.' }
     $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
     @{ Password = [Convert]::ToHexString($bytes) } | ConvertTo-Json | Set-Content -LiteralPath $settingsPath
 }
@@ -22,7 +31,7 @@ try {
     }
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
-        docker exec fittrack-postgres pg_isready -U postgres *> $null
+        docker exec fittrack-postgres pg_isready -h 127.0.0.1 -U postgres *> $null
         if ($LASTEXITCODE -eq 0) { $ready = $true; break }
         Start-Sleep -Seconds 1
     }

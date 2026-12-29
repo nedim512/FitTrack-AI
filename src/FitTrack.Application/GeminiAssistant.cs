@@ -14,10 +14,10 @@ public sealed class GeminiAssistant(HttpClient? client = null)
         "Kişisel veya tıbbi öneri verme. Tutarlar TL, gelir tüm zamanların tahsilatı, yaklaşan bitişler 7 gün içindir.\n" +
         JsonSerializer.Serialize(totals);
 
-    public async Task<string> AnalyzeAsync(Dashboard totals)
+    public async Task<string> AnalyzeAsync(Dashboard totals, string? sessionKey = null, string? sessionModel = null)
     {
-        var key = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-        var model = Environment.GetEnvironmentVariable("GEMINI_MODEL");
+        var key = sessionKey ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        var model = sessionModel ?? Environment.GetEnvironmentVariable("GEMINI_MODEL");
         if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(model))
             throw new InvalidOperationException("GEMINI_API_KEY ve GEMINI_MODEL ortam değişkenlerini yapılandırın.");
         if (!System.Text.RegularExpressions.Regex.IsMatch(model, "^[a-zA-Z0-9.-]+$"))

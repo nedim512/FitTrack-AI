@@ -34,6 +34,8 @@ public sealed class MainForm : Form
     private List<Membership> memberships = [];
     private List<Package> packages = [];
     private bool busy;
+    private string? geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+    private string geminiModel = Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? "gemini-4-neon";
 
     public MainForm()
     {
@@ -66,7 +68,9 @@ public sealed class MainForm : Form
             status.Text = "Seçilen moda bağlanın.";
             ShowPage();
         };
-        top.Controls.Add(mode); top.Controls.Add(Button("Bağlan / Mod değiştir", ConnectAsync)); top.Controls.Add(status);
+        var connect = Button("Bağlan / Mod değiştir", ConnectAsync);
+        top.Controls.Add(mode); top.Controls.Add(connect); top.Controls.Add(status);
+        Shown += (_, _) => connect.PerformClick();
         var body = new Panel { Dock = DockStyle.Fill };
         body.Controls.Add(content); body.Controls.Add(top); Controls.Add(body); Controls.Add(sidebar);
         grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(231, 236, 244);
@@ -114,8 +118,20 @@ public sealed class MainForm : Form
     private GymService Service => service ?? throw new InvalidOperationException("Önce bir veritabanı moduna bağlanın.");
     private async Task ConnectAsync()
     {
-        var candidate = new GymService(mode.SelectedIndex == 1 ? AppMode.Demo : AppMode.Standard);
-        await candidate.InitializeAsync(); service = candidate;
+        status.Text = "PostgreSQL bağlantısı hazırlanıyor…";
+        var selected = mode.SelectedIndex == 1 ? AppMode.Demo : AppMode.Standard;
+        var candidate = new GymService(selected);
+        try
+        {
+            await LocalDatabase.PrepareAsync(selected);
+            await candidate.InitializeAsync();
+        }
+        catch
+        {
+            status.Text = "Bağlantı kurulamadı. Docker Desktop'ı kontrol edin.";
+            throw;
+        }
+        service = candidate;
         status.Text = candidate.Mode == AppMode.Demo ? "Demo • Sentetik veriler" : "Standard • İşletme verileri";
         search.Clear();
         ShowPage();
@@ -135,7 +151,8 @@ public sealed class MainForm : Form
         tools.Enabled = service != null;
         if (page == "Yapay Zekâ Asistanı")
         {
-            analysis.Text = "Gemini yalnızca genel bakıştaki anonim toplamları analiz eder. GEMINI_API_KEY ve GEMINI_MODEL ortam değişkenlerini yapılandırın.";
+            analysis.Text = "Gemini'ye yalnızca Genel Bakış ekranındaki altı toplam gönderilir. Analiz için anahtarınızı açılan pencerede girin. Anahtar yalnızca bu oturumda kullanılır.";
+            tools.Controls.Add(Button("Gemini ayarları", () => { ConfigureGemini(); return Task.CompletedTask; }));
             content.Controls.Add(analysis); tools.Controls.Add(Button("Anonim verileri analiz et", AnalyzeAsync));
         }
         else if (page == "PDF Raporu")
@@ -290,10 +307,31 @@ public sealed class MainForm : Form
         if (enter) await Service.CheckInAsync(EntryDialog.Chosen(member)); else await Service.CheckOutAsync(EntryDialog.Chosen(member));
         await RefreshAsync();
     }
+    private bool ConfigureGemini()
+    {
+        using var dialog = new EntryDialog("Gemini ayarları");
+        var key = dialog.TextField("API anahtarı • Yalnızca bu oturum için", "");
+        key.UseSystemPasswordChar = true;
+        if (!string.IsNullOrWhiteSpace(geminiKey)) key.PlaceholderText = "Boş bırakırsanız mevcut anahtar kullanılır";
+        var model = dialog.TextField("Model", geminiModel);
+        if (dialog.ShowDialog(this) != DialogResult.OK) return false;
+        var value = string.IsNullOrWhiteSpace(key.Text) ? geminiKey : key.Text.Trim();
+        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(model.Text))
+            throw new InvalidOperationException("API anahtarını ve modeli girin.");
+        geminiKey = value;
+        geminiModel = model.Text.Trim();
+        return true;
+    }
+
     private async Task AnalyzeAsync()
     {
+        if (string.IsNullOrWhiteSpace(geminiKey) && !ConfigureGemini()) return;
         var totals = await Service.DashboardAsync(); analysis.Text = "Gemini yanıtı bekleniyor…";
-        try { analysis.Text = await new GeminiAssistant().AnalyzeAsync(totals); }
+        try { analysis.Text = await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            analysis.Text = "Gemini'ye ulaşılamadı. İnternet bağlantısını kontrol edip yeniden deneyin.";
+        }
         catch { analysis.Text = "Analiz tamamlanamadı. API anahtarı, model ve bağlantı ayarlarını kontrol edin."; throw; }
     }
     private async Task ExportAsync()

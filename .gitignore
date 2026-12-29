@@ -2,6 +2,11 @@
 **/obj/
 .vs/
 .env
+.env.*
+*.pfx
+*.key
+*.pem
+secrets.json
 *.local.json
 *License*.txt
 *.user
