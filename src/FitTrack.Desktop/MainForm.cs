@@ -5,7 +5,7 @@ using FitTrack.Domain;
 
 namespace FitTrack.Desktop;
 
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     private readonly ComboBox mode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
     private readonly Label status = new() { AutoSize = true, Text = "Bir mod seçip bağlanın.", Padding = new Padding(8) };
@@ -25,9 +25,9 @@ public sealed class MainForm : Form
         BorderStyle = BorderStyle.None,
         RowHeadersVisible = false
     };
-    private readonly TextBox search = new() { Width = 220, PlaceholderText = "Ad soyad veya telefon", AccessibleName = "Üye ara" };
-    private readonly TextBox analysis = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
-    private readonly Label heading = new() { Dock = DockStyle.Top, Height = 58, Font = new Font("Segoe UI", 22, FontStyle.Bold) };
+    private readonly TextBox search = new() { Width = 190, Margin = new Padding(0, 7, 8, 0), PlaceholderText = "Ad soyad veya telefon", AccessibleName = "Üye ara" };
+    private readonly RichTextBox analysis = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, DetectUrls = false, BorderStyle = BorderStyle.None, BackColor = Color.White };
+    private readonly Label heading = new() { Dock = DockStyle.Top, Height = 58, Font = Face(29, true) };
     private GymService? service;
     private string page = "Genel Bakış";
     private List<Member> members = [];
@@ -41,22 +41,36 @@ public sealed class MainForm : Form
     {
         Text = "FitTrack AI — Spor Salonu Yönetimi";
         Size = new Size(1280, 820); MinimumSize = new Size(1050, 700);
-        Font = new Font("Segoe UI", 10); StartPosition = FormStartPosition.CenterScreen;
+        ForeColor = Ink; Font = Face(15); StartPosition = FormStartPosition.CenterScreen;
         var sidebar = new FlowLayoutPanel
         {
             Dock = DockStyle.Left,
-            Width = 215, AutoScroll = true,
+            Width = 246, AutoScroll = true,
             Padding = new Padding(16, 28, 16, 16),
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            BackColor = Color.FromArgb(22, 34, 55)
+            BackColor = Color.FromArgb(13, 30, 53)
         };
-        sidebar.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.White, Width = 180, Height = 65, Font = new Font("Segoe UI", 17, FontStyle.Bold) });
+        sidebar.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.Turquoise, Width = 204, Height = 49, Font = Face(29, true) });
+        sidebar.Controls.Add(new Label { Text = "SALON YÖNETİMİ", ForeColor = Color.LightSteelBlue, Width = 204, Height = 50, Font = Face(12, true) });
+        string icons = "\uE80F\uE716\uE7B8\uE77B\uE8C7\uE823\uE945\uE8A5";
         foreach (string title in new[] { "Genel Bakış", "Üyeler", "Paketler", "Üyelikler", "Ödemeler", "Giriş / Çıkış", "Yapay Zekâ Asistanı", "PDF Raporu" })
         {
             string target = title;
             var button = Button(title, () => NavigateAsync(target));
-            button.Padding = Padding.Empty; button.AutoSize = false; button.Width = 180; button.Height = 48; button.Margin = new Padding(0, 3, 0, 3);
+            button.AutoSize = false;
+            button.Size = new Size(210, 48);
+            button.Margin = new Padding(0, 3, 0, 3);
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            button.Padding = new Padding(43, 0, 0, 0);
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(32, 66, 89);
+            string icon = icons[navigation.Count].ToString();
+            navigation.Add(button);
+            button.Paint += (_, e) =>
+            {
+                if (page == title) e.Graphics.FillRectangle(Brushes.Turquoise, 0, 5, 4, 38);
+                DrawIcon(e.Graphics, icon, new Rectangle(10, 0, 32, button.Height), button.ForeColor);
+            };
             sidebar.Controls.Add(button);
         }
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(20, 10, 10, 5), BackColor = Color.White };
@@ -64,24 +78,19 @@ public sealed class MainForm : Form
         mode.SelectedIndexChanged += (_, _) =>
         {
             service = null;
+            status.BackColor = Color.White;
             grid.DataSource = null;
             status.Text = "Seçilen moda bağlanın.";
             ShowPage();
         };
         var connect = Button("Bağlan / Mod değiştir", ConnectAsync);
+        mode.Margin = new Padding(0, 5, 12, 0);
+        status.Margin = new Padding(10, 0, 0, 6);
         top.Controls.Add(mode); top.Controls.Add(connect); top.Controls.Add(status);
         Shown += (_, _) => connect.PerformClick();
         var body = new Panel { Dock = DockStyle.Fill };
         body.Controls.Add(content); body.Controls.Add(top); Controls.Add(body); Controls.Add(sidebar);
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(231, 236, 244);
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.Black;
-        grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-        grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-        grid.DefaultCellStyle.Padding = new Padding(4, 5, 4, 5);
-        grid.EnableHeadersVisualStyles = false; grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(231, 236, 244);
-        grid.ColumnHeadersHeight = 42; grid.RowTemplate.Height = 36;
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 253);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(215, 233, 246); grid.DefaultCellStyle.SelectionForeColor = Color.Black;
+        StyleGrid();
         ShowPage();
     }
 
@@ -89,13 +98,19 @@ public sealed class MainForm : Form
     {
         var button = new Button
         {
+            Cursor = Cursors.Hand,
             Text = text,
             AutoSize = true,
             Height = 36,
             FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(27, 105, 144),
+            BackColor = text switch
+            {
+                "Üye ekle" or "Paket ekle" or "Üyelik başlat" or "Tahsilat" or "Giriş kaydet" or "PDF kaydet" or "Anonim verileri analiz et" => Teal,
+                "Arşivle" or "Üyeliği iptal et" => Color.FromArgb(151, 55, 73),
+                _ => Ink
+            },
             ForeColor = Color.White,
-            Padding = new Padding(9, 5, 9, 5),
+            Padding = new Padding(10, 5, 10, 5),
             Margin = new Padding(0, 0, 8, 8),
             AccessibleName = text
         };
@@ -132,6 +147,7 @@ public sealed class MainForm : Form
             throw;
         }
         service = candidate;
+        status.BackColor = selected == AppMode.Demo ? Color.PapayaWhip : Mint;
         status.Text = candidate.Mode == AppMode.Demo ? "Demo • Sentetik veriler" : "Standard • İşletme verileri";
         search.Clear();
         ShowPage();
@@ -143,6 +159,12 @@ public sealed class MainForm : Form
     }
     private void ShowPage()
     {
+        foreach (var item in navigation)
+        {
+            item.BackColor = item.Text == page ? Color.FromArgb(19, 78, 91) : item.Parent!.BackColor;
+            item.ForeColor = item.Text == page ? Color.Turquoise : Color.FromArgb(210, 222, 238);
+        }
+        analysis.Parent = null;
         foreach (Control child in content.Controls.Cast<Control>().ToArray())
             if (child != grid && child != analysis && child != tools && child != heading) child.Dispose();
         foreach (Control child in tools.Controls.Cast<Control>().ToArray())
@@ -151,13 +173,17 @@ public sealed class MainForm : Form
         tools.Enabled = service != null;
         if (page == "Yapay Zekâ Asistanı")
         {
-            analysis.Text = "Gemini'ye yalnızca Genel Bakış ekranındaki altı toplam gönderilir. Analiz için anahtarınızı açılan pencerede girin. Anahtar yalnızca bu oturumda kullanılır.";
+            RenderAnalysis("## İşletme analizi\nGemini ile üyelik, tahsilat ve ziyaret eğilimlerini değerlendirin.\n\n### Veri gizliliği\n- Yalnızca Genel Bakış ekranındaki altı toplam gönderilir.\n- Üye adları ve telefonlar paylaşılmaz.\n- API anahtarı yalnızca bu oturumda kullanılır.");
             tools.Controls.Add(Button("Gemini ayarları", () => { ConfigureGemini(); return Task.CompletedTask; }));
-            content.Controls.Add(analysis); tools.Controls.Add(Button("Anonim verileri analiz et", AnalyzeAsync));
+            content.Controls.Add(ReadingPanel("GEMINI    /    ANONİM ANALİZ", analysis)); tools.Controls.Add(Button("Anonim verileri analiz et", AnalyzeAsync));
         }
         else if (page == "PDF Raporu")
         {
-            content.Controls.Add(new Label { Text = "Seçili modun güncel işletme özetini PDF olarak kaydedin.", Dock = DockStyle.Fill });
+            content.Controls.Add(ReadingPanel("PDF    /    İŞLETME ÖZETİ", new Label
+            {
+                Dock = DockStyle.Fill, Font = Face(17),
+                Text = "Üyelik ve finans özeti\n\n•  Toplam üye, aktif üyelik ve yaklaşan bitişler\n•  Toplam tahsilat ve kalan borç\n•  Bugünkü ziyaret sayısı\n\nSeçili modun güncel verilerini dışa aktarmak için PDF kaydet’i seçin."
+            }));
             tools.Controls.Add(Button("PDF kaydet", ExportAsync));
         }
         else if (page != "Genel Bakış") content.Controls.Add(grid);
@@ -196,15 +222,7 @@ public sealed class MainForm : Form
         {
             case "Genel Bakış":
                 var dashboard = await current.DashboardAsync(); ShowPage();
-                var cards = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
-                foreach (var metric in new[] { ("Toplam üye", dashboard.TotalMembers.ToString()), ("Aktif üyelik", dashboard.ActiveMemberships.ToString()),
-                    ("7 günde bitecek", dashboard.ExpiringSoon.ToString()), ("Toplam tahsilat", Money(dashboard.Revenue)),
-                    ("Kalan borç", Money(dashboard.Debt)), ("Bugünkü ziyaret", dashboard.DailyVisits.ToString()) })
-                {
-                    var card = new Panel { Width = 280, Height = 150, Margin = new Padding(0, 0, 18, 18), Padding = new Padding(20), BackColor = Color.White };
-                    card.Controls.Add(new Label { Text = metric.Item2, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(27, 105, 144) });
-                    card.Controls.Add(new Label { Text = metric.Item1, Dock = DockStyle.Top, Height = 35, ForeColor = Color.DimGray }); cards.Controls.Add(card);
-                }
+                var cards = DashboardView(dashboard, await current.RecentVisitDaysAsync());
                 content.Controls.Add(cards); cards.BringToFront(); break;
             case "Üyeler": grid.DataSource = (await current.MembersAsync(search.Text.Trim())).Select(x => new { x.Id, AdSoyad = x.FullName, Telefon = x.Phone, Durum = x.IsActive ? "Aktif" : "Pasif" }).ToList(); break;
             case "Paketler": grid.DataSource = packages.Select(x => new { x.Id, Paket = x.Name, Gün = x.Days, Fiyat = x.Price }).ToList(); break;
@@ -226,6 +244,8 @@ public sealed class MainForm : Form
         if (grid.Columns["AdSoyad"] is { } nameColumn) nameColumn.HeaderText = "Ad soyad";
         foreach (DataGridViewColumn column in grid.Columns)
         {
+            column.MinimumWidth = column.Name == "Durum" ? 136 : 94;
+            if (column.Name == "Üye") column.FillWeight = 145;
             if (column.ValueType != typeof(decimal)) continue;
             column.HeaderText += " (TL)";
             column.DefaultCellStyle.Format = "N2";
@@ -345,7 +365,7 @@ public sealed class MainForm : Form
         try
         {
             analysis.Text = "Gemini yanıtı bekleniyor…";
-            analysis.Text = await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token);
+            RenderAnalysis(await new GeminiAssistant().AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token));
         }
         catch (Exception error)
         {

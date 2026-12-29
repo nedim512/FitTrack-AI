@@ -85,6 +85,14 @@ dotnet publish src/FitTrack.Desktop -c Release -r win-x64 --self-contained true 
 
 Çıktı `output/Teslim/Setup.exe` konumundadır.
 
+## Arayüz 1.1
+
+Sol menüde turkuaz çizgi açık modülü gösterir. Bağlantı etiketi Demo için sarı, Standard için yeşildir. Üyelik durumları renk ve metinle birlikte gösterilir.
+
+Genel Bakış kartları seçili veritabanını kullanır. Ziyaret grafiği bugünü ve önceki altı yerel günü gösterir. Tahsilat oranı toplam tahsilatın tahsilat ve kalan borç toplamına bölümüdür. Tutar yoksa oran yerine çizgi görünür. Yenile düğmesi değerleri tekrar okur.
+
+Yapay Zekâ Asistanı başlıkları, vurguları, paragrafları ve listeleri biçimlendirir. Tam bir Markdown tarayıcısı değildir.
+
 ## Doğrulama
 
 ```powershell
@@ -94,11 +102,11 @@ dotnet build FitTrackAI.slnx
 
 Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Son doğrulamada ayrı bir PostgreSQL 17 konteynerinde 44 otomatik kontrol geçti. Bunların 20'si Gemini ile ilgili yerel kontrollerdir. Debug ve Release derlemeleri sıfır hata ve sıfır uyarıyla tamamlandı.
 
-Windows x64 üzerinde mevcut kullanıcı kurulumu güncellendi. Kurulan 296 dosyanın SHA-256 değerleri derleme çıktısıyla eşleşti. Kurulu uygulama ayrı bir PostgreSQL 17 ortamında Demo modunda açıldı. Temiz Windows kurulumu sınanmadı.
+Windows x64 üzerinde Setup.exe 1.1.0 ayrı dizinde doğrulama modunda çalıştırıldı. 296 dosyanın SHA-256 değerleri yayın çıktısıyla eşleşti. Kurulan uygulama geçici PostgreSQL 17 ile Demo modunda açıldı ve 12 üye oluştu. Bu test kısayolları ve kaldırma kaydını değiştirmedi. Yerinde yükseltme ve temiz Windows kurulumu sınanmadı.
 
-Windows Forms testinde sekiz modül açıldı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
+Windows Forms testinde sekiz modül 1050×700 ve 1280×820 boyutlarında açıldı. Örnek yanıtta başlık, kalın yazı ve madde işareti doğrulandı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
 
-Gemini otomatik testleri taklit HTTP yanıtları kullanır. Kullanıcı önceki Demo oturumunda `gemini-3.5-flash-lite` ile başarılı analiz aldığını bildirdi. Son kurulumun gerçek API testi henüz doğrulanmadı.
+Gemini otomatik testleri taklit HTTP yanıtları kullanır. Kullanıcı arayüz değişikliği öncesinde canlı Gemini testinin başarıyla tamamlandığını bildirdi. Bu sürümde gerçek API isteği tekrarlanmadı.
 
 ### Demo modunda kısa manuel kontrol
 

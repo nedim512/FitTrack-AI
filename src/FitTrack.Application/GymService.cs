@@ -90,6 +90,14 @@ public sealed class GymService(AppMode mode)
         await using var db = Open();
         return await db.Payments.AsNoTracking().Include(x => x.Membership).ThenInclude(x => x.Member).OrderByDescending(x => x.PaidAt).ToListAsync();
     }
+    public async Task<IEnumerable<DateTime>> RecentVisitDaysAsync()
+    {
+        await using var db = Open();
+        var start = DateTime.Today.AddDays(-6).ToUniversalTime();
+        var times = await db.Visits.Where(v => v.EnteredAt >= start).Select(v => v.EnteredAt).ToListAsync();
+        return times.Select(time => time.ToLocalTime().Date);
+    }
+
     public async Task<List<Visit>> VisitsAsync()
     {
         await using var db = Open();

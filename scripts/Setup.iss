@@ -1,7 +1,8 @@
 [Setup]
 AppId=FitTrackAI.Gym
 AppName=FitTrack AI
-AppVersion=1.0.0
+AppVersion=1.1.0
+Uninstallable=not VerificationInstall
 DefaultDirName={localappdata}\Programs\FitTrack AI
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -21,8 +22,15 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Source: "..\output\publish\*"; DestDir: "{app}"; Excludes: "*.pdb,*.local.json,.env,*.log"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-Name: "{autoprograms}\FitTrack AI"; Filename: "{app}\FitTrack.Desktop.exe"
-Name: "{autodesktop}\FitTrack AI"; Filename: "{app}\FitTrack.Desktop.exe"
+Name: "{autoprograms}\FitTrack AI"; Filename: "{app}\FitTrack.Desktop.exe"; Check: not VerificationInstall
+Name: "{autodesktop}\FitTrack AI"; Filename: "{app}\FitTrack.Desktop.exe"; Check: not VerificationInstall
 
 [Run]
 Filename: "{app}\FitTrack.Desktop.exe"; Description: "FitTrack AI uygulamasını aç"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Smoke tests install in a separate directory without replacing user shortcuts.
+function VerificationInstall: Boolean;
+begin
+  Result := ExpandConstant('{param:FTVERIFY|0}') = '1';
+end;
