@@ -5,5 +5,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/FitTrack.Data/FitTrack.Data.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/FitTrack.Application/FitTrack.Application.csproj" /></ItemGroup>
 </Project>

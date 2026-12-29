@@ -7,6 +7,9 @@ if (!(Test-Path -LiteralPath $settingsPath)) {
     @{ Password = [Convert]::ToHexString($bytes) } | ConvertTo-Json | Set-Content -LiteralPath $settingsPath
 }
 $settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+$previousPassword = $env:POSTGRES_PASSWORD
+$previousStandard = $env:FITTRACK_STANDARD_CONNECTION
+$previousDemo = $env:FITTRACK_DEMO_CONNECTION
 $env:POSTGRES_PASSWORD = $settings.Password
 try {
     docker container inspect fittrack-postgres *> $null
@@ -41,8 +44,8 @@ try {
         dotnet run --project (Join-Path $workspace 'src/FitTrack.Desktop')
     }
 } finally {
-    Remove-Item Env:POSTGRES_PASSWORD -ErrorAction SilentlyContinue
-    Remove-Item Env:FITTRACK_STANDARD_CONNECTION -ErrorAction SilentlyContinue
-    Remove-Item Env:FITTRACK_DEMO_CONNECTION -ErrorAction SilentlyContinue
+    $env:POSTGRES_PASSWORD = $previousPassword
+    $env:FITTRACK_STANDARD_CONNECTION = $previousStandard
+    $env:FITTRACK_DEMO_CONNECTION = $previousDemo
 }
 

@@ -4,7 +4,11 @@ C#, Windows Forms, DevExpress 26.2.3, PostgreSQL ve EF Core ile aktivite takip u
 
 ## İlk aşama
 
-Domain katmanı profil ve aktivite modellerini, Data katmanı PostgreSQL işlemlerini, Desktop katmanı Türkçe DevExpress ekranını içerir. Aktivite CRUD kodu, ayrı Standard/Demo bağlantıları ve sentetik Demo verileri eklendi. AI entegrasyonu henüz uygulanmadı.
+Domain katmanı modelleri ve aktivite geçmişi arayüzünü, Data katmanı EF Core bağlamını, Application katmanı iş mantığını, Desktop katmanı Türkçe DevExpress ekranını içerir. Mevcut çağrılarla uyumluluk için ActivityService sınıfının ad alanı FitTrack.Data olarak korunmuştur. Aktivite CRUD kodu, ayrı Standard/Demo bağlantıları ve sentetik Demo verileri eklendi. AI entegrasyonu henüz uygulanmadı.
+
+İş katmanı tarih aralığına göre geçmiş ve özet sunar. Özet aktivite sayısını, toplam dakikayı ve aktif gün sayısını içerir. Tarih belirtilmeden yapılan güncellemeler mevcut aktivite tarihini korur. İlk profil oluşturma ve Demo tohumlama işlemleri PostgreSQL işlem kilidiyle eşzamanlı çağrılara karşı korunur. Bu işlevler arayüze henüz bağlanmadı.
+
+DevExpress yerel lisans dosyası mevcut. Son derleme DX1000 değerlendirme uyarısı verdi. Kurulu ürünün Support/eula.txt dosyası ve resmî WinForms sözleşmesinin 1.4 maddesi deneme sürümünü değerlendirme amacıyla sınırlar, proje geliştirme ve yeniden dağıtımı yasaklar. Hesaba özel eğitim hakkı ve kesin deneme bitiş tarihi doğrulanmadı. Kaynak https://www.devexpress.com/Support/EULAs/pdf/devexpress-eula-winforms.pdf. Lisans dosyasının bulunması geliştirme ve dağıtım yetkisini tek başına doğrulamaz.
 
 ## Gereksinimler
 
