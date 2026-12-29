@@ -9,7 +9,7 @@ public sealed partial class MainForm : Form
 {
     private readonly ComboBox mode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
     private readonly Label status = new() { AutoSize = true, Text = "Bir mod seçip bağlanın.", Padding = new Padding(8) };
-    private readonly Panel content = new() { Dock = DockStyle.Fill, Padding = new Padding(24), BackColor = Color.FromArgb(245, 247, 251) };
+    private readonly Panel content = new() { Dock = DockStyle.Fill, Padding = new Padding(24), BackColor = Canvas };
     private readonly FlowLayoutPanel tools = new() { Dock = DockStyle.Top, Height = 58, AutoSize = true, WrapContents = true };
     private readonly DataGridView grid = new()
     {
@@ -27,7 +27,7 @@ public sealed partial class MainForm : Form
     };
     private readonly TextBox search = new() { Width = 190, Margin = new Padding(0, 7, 8, 0), PlaceholderText = "Ad soyad veya telefon", AccessibleName = "Üye ara" };
     private readonly RichTextBox analysis = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, DetectUrls = false, BorderStyle = BorderStyle.None, BackColor = Color.White };
-    private readonly Label heading = new() { Dock = DockStyle.Top, Height = 58, Font = Face(29, true) };
+    private readonly Label heading = new() { Dock = DockStyle.Top, Height = 58, Font = Display(34) };
     private GymService? service;
     private string page = "Genel Bakış";
     private List<Member> members = [];
@@ -49,51 +49,83 @@ public sealed partial class MainForm : Form
         keyStore = new GeminiKeyStore(keyPath);
         this.assistant = assistant;
         LoadKey();
+        Icon = BrandIcon;
         Text = "FitTrack AI — Spor Salonu Yönetimi";
         Size = new Size(1280, 820); MinimumSize = new Size(1050, 700);
         ForeColor = Ink; Font = Face(15); StartPosition = FormStartPosition.CenterScreen;
         var sidebar = new FlowLayoutPanel
         {
             Dock = DockStyle.Left,
-            Width = 246, AutoScroll = true,
-            Padding = new Padding(16, 28, 16, 16),
+            Width = 226, AutoScroll = false,
+            Padding = new Padding(12, 18, 12, 12),
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            BackColor = Color.FromArgb(13, 30, 53)
+            BackColor = Side
         };
-        sidebar.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.Turquoise, Width = 204, Height = 49, Font = Face(29, true) });
-        sidebar.Controls.Add(new Label { Text = "SALON YÖNETİMİ", ForeColor = Color.LightSteelBlue, Width = 204, Height = 50, Font = Face(12, true) });
+        var brand = new Panel { Width = 202, Height = 78, Margin = Padding.Empty };
+        brand.Controls.Add(new PictureBox { Image = Logo, SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(4, 2, 54, 54) });
+        brand.Controls.Add(new Label { Text = "FitTrack AI", ForeColor = Color.White, Bounds = new Rectangle(62, 11, 140, 42), Font = Display(25) });
+        sidebar.Controls.Add(brand);
         string icons = "\uE80F\uE716\uE7B8\uE77B\uE8C7\uE823\uE945\uE8A5";
         foreach (string title in new[] { "Genel Bakış", "Üyeler", "Paketler", "Üyelikler", "Ödemeler", "Giriş / Çıkış", "Yapay Zekâ Asistanı", "PDF Raporu" })
         {
             string target = title;
             var button = Button(title, () => NavigateAsync(target));
+            button.FlatAppearance.BorderSize = 0;
             button.AutoSize = false;
-            button.Size = new Size(210, 48);
+            button.Size = new Size(202, 44);
             button.Margin = new Padding(0, 3, 0, 3);
             button.TextAlign = ContentAlignment.MiddleLeft;
             button.Padding = new Padding(43, 0, 0, 0);
-            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(32, 66, 89);
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(50, 56, 100);
             string icon = icons[navigation.Count].ToString();
             navigation.Add(button);
             button.Paint += (_, e) =>
             {
-                if (page == title) e.Graphics.FillRectangle(Brushes.Turquoise, 0, 5, 4, 38);
+                if (page == title) e.Graphics.FillRectangle(Brushes.Gold, 0, 5, 4, 38);
                 DrawIcon(e.Graphics, icon, new Rectangle(10, 0, 32, button.Height), button.ForeColor);
             };
             sidebar.Controls.Add(button);
         }
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(20, 10, 10, 5), BackColor = Color.White };
+        var connect = Button("Bağlan / Mod değiştir", ConnectAsync);
+        var theme = new Button { Width = 170, Height = 40, Text = "Gece modu", ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Margin = new Padding(12, 16, 0, 0) };
+        theme.FlatAppearance.BorderColor = Color.SlateGray;
+        sidebar.Controls.Add(theme);
+        void PinTheme() => theme.Margin = new Padding(12, Math.Max(12, sidebar.ClientSize.Height - 564), 0, 0);
+        sidebar.Resize += (_, _) => PinTheme();
+        PinTheme();
+        theme.Click += (_, _) =>
+        {
+            if (busy) return;
+            dark = !dark;
+            theme.Text = dark ? "Gündüz modu" : "Gece modu";
+            sidebar.BackColor = Side;
+            ForeColor = mode.ForeColor = search.ForeColor = analysis.ForeColor = Ink;
+            top.BackColor = mode.BackColor = search.BackColor = analysis.BackColor = Surface;
+            content.BackColor = Canvas;
+            if (service == null) status.BackColor = Color.White;
+            status.ForeColor = Color.FromArgb(22, 27, 54);
+            connect.BackColor = Blue;
+            ApplyGridColors();
+            keyStatus.ForeColor = keyUnreadable ? Red : Teal;
+            string? response = lastAnalysis;
+            ShowPage();
+            if (page == "Yapay Zekâ Asistanı" && response != null) RenderAnalysis(response);
+            if (service != null && page == "Genel Bakış") tools.Controls.OfType<Button>().First(b => b.Text == "Yenile").PerformClick();
+        };
         mode.Items.AddRange(new object[] { "Standard", "Demo" }); mode.SelectedIndex = 1;
         mode.SelectedIndexChanged += (_, _) =>
         {
+            lastAnalysis = null;
             service = null;
             status.BackColor = Color.White;
+            status.ForeColor = Color.FromArgb(22, 27, 54);
             grid.DataSource = null;
             status.Text = "Seçilen moda bağlanın.";
             ShowPage();
         };
-        var connect = Button("Bağlan / Mod değiştir", ConnectAsync);
         mode.Margin = new Padding(0, 5, 12, 0);
         status.Margin = new Padding(10, 0, 0, 6);
         top.Controls.Add(mode); top.Controls.Add(connect); top.Controls.Add(status);
@@ -106,7 +138,7 @@ public sealed partial class MainForm : Form
 
     private Button Button(string text, Func<Task> action)
     {
-        var button = new Button
+        var button = new RoundedButton
         {
             Cursor = Cursors.Hand,
             Text = text,
@@ -115,16 +147,18 @@ public sealed partial class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = text switch
             {
-                "Üye ekle" or "Paket ekle" or "Üyelik başlat" or "Tahsilat" or "Giriş kaydet" or "PDF kaydet" or "Anonim verileri analiz et" => Teal,
-                "Arşivle" or "Üyeliği iptal et" => Color.FromArgb(151, 55, 73),
-                _ => Ink
+                "Üye ekle" or "Paket ekle" or "Üyelik başlat" or "Tahsilat" or "Giriş kaydet" or "PDF kaydet" or "Anonim verileri analiz et" or "Bağlan / Mod değiştir" => Blue,
+                _ => Surface
             },
             ForeColor = Color.White,
             Padding = new Padding(10, 5, 10, 5),
             Margin = new Padding(0, 0, 8, 8),
             AccessibleName = text
         };
-        button.FlatAppearance.BorderSize = 0;
+        if (button.BackColor == Surface)
+            button.ForeColor = text is "Arşivle" or "Üyeliği iptal et" ? Red : Ink;
+        button.FlatAppearance.BorderColor = Line;
+        button.FlatAppearance.BorderSize = button.BackColor == Surface ? 1 : 0;
         button.Click += async (_, _) =>
         {
             if (busy) return;
@@ -157,7 +191,7 @@ public sealed partial class MainForm : Form
             throw;
         }
         service = candidate;
-        status.BackColor = selected == AppMode.Demo ? Color.PapayaWhip : Mint;
+        status.BackColor = selected == AppMode.Demo ? Color.PapayaWhip : Color.FromArgb(213, 247, 240);
         status.Text = candidate.Mode == AppMode.Demo ? "Demo • Sentetik veriler" : "Standard • İşletme verileri";
         search.Clear();
         ShowPage();
@@ -165,21 +199,24 @@ public sealed partial class MainForm : Form
     }
     private async Task NavigateAsync(string target)
     {
+        if (page != target) lastAnalysis = null;
         page = target; ShowPage(); if (service != null) await RefreshAsync();
     }
     private void ShowPage()
     {
         foreach (var item in navigation)
         {
-            item.BackColor = item.Text == page ? Color.FromArgb(19, 78, 91) : item.Parent!.BackColor;
-            item.ForeColor = item.Text == page ? Color.Turquoise : Color.FromArgb(210, 222, 238);
+            item.BackColor = item.Text == page ? Blue : item.Parent!.BackColor;
+            item.ForeColor = item.Text == page ? Color.White : Color.FromArgb(184, 193, 209);
         }
         analysis.Parent = null;
+        heading.Parent = null;
+        tools.Parent = null;
         foreach (Control child in content.Controls.Cast<Control>().ToArray())
             if (child != grid && child != analysis && child != tools && child != heading) child.Dispose();
         foreach (Control child in tools.Controls.Cast<Control>().ToArray())
             if (child != search && child != keyStatus) child.Dispose();
-        content.Controls.Clear(); tools.Controls.Clear(); heading.Text = page;
+        content.Controls.Clear(); tools.Controls.Clear(); heading.Text = page == "Genel Bakış" ? $"Bugün, {DateTime.Today:dd.MM.yyyy}" : page;
         tools.Enabled = service != null;
         if (page == "Yapay Zekâ Asistanı")
         {
@@ -197,6 +234,7 @@ public sealed partial class MainForm : Form
             tools.Controls.Add(Button("PDF kaydet", ExportAsync));
         }
         else if (page != "Genel Bakış") content.Controls.Add(grid);
+        if (page == "Genel Bakış") tools.Controls.Add(Button("Üye ekle", () => EditMemberAsync(false)));
         tools.Controls.Add(Button("Yenile", RefreshAsync));
         switch (page)
         {
@@ -219,7 +257,24 @@ public sealed partial class MainForm : Form
                 tools.Controls.Add(Button("Çıkış kaydet", () => VisitAsync(false))); break;
         }
         if (page == "Yapay Zekâ Asistanı") tools.Controls.Add(keyStatus);
-        content.Controls.Add(tools); content.Controls.Add(heading);
+        if (page == "Genel Bakış")
+        {
+            var header = new Panel { Dock = DockStyle.Top, Height = 58 };
+            tools.Dock = DockStyle.Right;
+            tools.WrapContents = false;
+            heading.Dock = DockStyle.Fill;
+            header.Controls.Add(heading);
+            header.Controls.Add(tools);
+            content.Controls.Add(header);
+        }
+        else
+        {
+            tools.Dock = DockStyle.Top;
+            tools.WrapContents = true;
+            heading.Dock = DockStyle.Top;
+            content.Controls.Add(tools);
+            content.Controls.Add(heading);
+        }
     }
     private int SelectedId() => grid.CurrentRow?.Cells["Id"].Value is int id ? id : throw new InvalidOperationException("Önce bir kayıt seçin.");
     private bool Confirm(string message) => MessageBox.Show(this, message, "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
@@ -233,7 +288,7 @@ public sealed partial class MainForm : Form
         {
             case "Genel Bakış":
                 var dashboard = await current.DashboardAsync(); ShowPage();
-                var cards = DashboardView(dashboard, await current.RecentVisitDaysAsync());
+                var cards = DashboardView(dashboard, payments, await current.RecentVisitDaysAsync());
                 content.Controls.Add(cards); cards.BringToFront(); break;
             case "Üyeler": grid.DataSource = (await current.MembersAsync(search.Text.Trim())).Select(x => new { x.Id, AdSoyad = x.FullName, Telefon = x.Phone, Durum = x.IsActive ? "Aktif" : "Pasif" }).ToList(); break;
             case "Paketler": grid.DataSource = packages.Select(x => new { x.Id, Paket = x.Name, Gün = x.Days, Fiyat = x.Price }).ToList(); break;
@@ -395,10 +450,12 @@ public sealed partial class MainForm : Form
         return true;
     }
 
+    private string? lastAnalysis;
     private async Task AnalyzeAsync()
     {
         LoadKey();
         if (string.IsNullOrWhiteSpace(geminiKey) && !ConfigureGemini()) return;
+        lastAnalysis = null;
         using var progress = new ProgressBar
         {
             Dock = DockStyle.Top, Height = 6, Style = ProgressBarStyle.Marquee,
@@ -416,7 +473,7 @@ public sealed partial class MainForm : Form
         }
         using var cancellation = new CancellationTokenSource();
         // The normal button handler ignores clicks while an operation is busy.
-        using var cancel = new Button { Text = "Analizi iptal et", AutoSize = true, MinimumSize = new Size(135, 40), FlatStyle = FlatStyle.Flat, BackColor = Ink, ForeColor = Color.White };
+        using var cancel = new Button { Text = "Analizi iptal et", AutoSize = true, MinimumSize = new Size(135, 40), FlatStyle = FlatStyle.Flat, BackColor = Side, ForeColor = Color.White };
         cancel.Click += (_, _) =>
         {
             cancel.Enabled = false;
@@ -426,7 +483,7 @@ public sealed partial class MainForm : Form
         try
         {
             analysis.Text = "Gemini yanıtı bekleniyor…";
-            RenderAnalysis(await assistant.AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token));
+            RenderAnalysis(lastAnalysis = await assistant.AnalyzeAsync(totals, geminiKey, geminiModel, cancellation.Token));
         }
         catch (Exception error)
         {

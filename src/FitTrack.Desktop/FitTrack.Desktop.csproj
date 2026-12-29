@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets\FitTrack-AI.ico" LogicalName="FitTrack.Icon" />
+    <EmbeddedResource Include="Assets\FitTrack-AI-Logo.png" LogicalName="FitTrack.Logo" />
     <ProjectReference Include="..\FitTrack.Application\FitTrack.Application.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
+    <ApplicationIcon>Assets\FitTrack-AI.ico</ApplicationIcon>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>

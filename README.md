@@ -87,11 +87,13 @@ dotnet publish src/FitTrack.Desktop -c Release -r win-x64 --self-contained true 
 
 Çıktı `output/Teslim/Setup.exe` konumundadır.
 
-## Arayüz
+## Arayüz ve marka • 1.3.0
 
-Sol menüde turkuaz çizgi açık modülü gösterir. Bağlantı etiketi Demo için sarı, Standard için yeşildir. Üyelik durumları renk ve metinle birlikte gösterilir.
+Sol menüde mor zemin ve sarı çizgi açık modülü gösterir. Gece modu düğmesi uygulamanın renklerini değiştirir. Bağlantı etiketi Demo için sarı, Standard için yeşildir. Üyelik durumları renk ve metinle birlikte gösterilir.
 
-Genel Bakış kartları seçili veritabanını kullanır. Ziyaret grafiği bugünü ve önceki altı yerel günü gösterir. Tahsilat oranı toplam tahsilatın tahsilat ve kalan borç toplamına bölümüdür. Tutar yoksa oran yerine çizgi görünür. Yenile düğmesi değerleri tekrar okur.
+FT logosunun PNG ve altı boyutlu ICO dosyaları `src/FitTrack.Desktop/Assets` altında bulunur. Pencere, çalıştırılabilir dosya, kurulum paketi ve kısayol aynı simgeyi kullanır.
+
+Genel Bakış kartları seçili veritabanını kullanır. Aranacak üyeler, aktif üyelerin iptal edilmemiş en ileri bitişli üyeliğini dikkate alır. Dondurulmuş dönemler hariç tutulur. Satırdaki Yenile düğmesi onay sonrası aynı paketi yeniler. Üstteki Yenile düğmesi yalnızca ekranı tazeler. Son altı ayın tahsilatı yerel ödeme tarihlerine göre hesaplanır. Paket dağılımı geçerli üyeliklere sahip farklı üye sayısını gösterir. Diğer toplamları ve grafikleri görmek için sayfayı aşağı kaydırın. Ziyaret grafiği bugünü ve önceki altı yerel günü gösterir. Tahsilat oranı toplam tahsilatın tahsilat ve kalan borç toplamına bölümüdür. Tutar yoksa oran yerine çizgi görünür. Yenile düğmesi değerleri tekrar okur.
 
 Yapay Zekâ Asistanı başlıkları, vurguları, paragrafları ve listeleri biçimlendirir. Tam bir Markdown tarayıcısı değildir.
 
@@ -104,9 +106,9 @@ dotnet build FitTrackAI.slnx
 
 Kontroller kendilerine ait geçici Demo kayıtlarını oluşturur ve bitince temizler. Son doğrulamada ayrı bir PostgreSQL 17 konteynerinde 44 otomatik kontrol geçti. Bunların 20'si Gemini ile ilgili yerel kontrollerdir. Debug ve Release derlemeleri sıfır hata ve sıfır uyarıyla tamamlandı.
 
-1.2.0 sürümünde ayrı bir test kaydıyla dört Windows Forms sürecinde ilk kayıt, yeniden açılış, iki modda tek tıklama, anahtar değişikliği, silme ve silme sonrasında yeniden giriş doğrulandı. Gerçek Windows DPAPI ve taklit HTTP kullanıldı.
+1.3.0 sürümünde ayrı bir test kaydıyla dört Windows Forms sürecinde ilk kayıt, yeniden açılış, iki modda tek tıklama, anahtar değişikliği, silme ve silme sonrasında yeniden giriş doğrulandı. Gerçek Windows DPAPI ve taklit HTTP kullanıldı.
 
-Önceki sürümde Windows x64 üzerinde Setup.exe 1.1.0 ayrı dizinde doğrulama modunda çalıştırıldı. 296 dosyanın SHA-256 değerleri yayın çıktısıyla eşleşti. Kurulan uygulama geçici PostgreSQL 17 ile Demo modunda açıldı ve 12 üye oluştu. Bu test kısayolları ve kaldırma kaydını değiştirmedi. Yerinde yükseltme ve temiz Windows kurulumu sınanmadı.
+Windows x64 üzerinde Setup.exe 1.3.0 ile mevcut kullanıcı kurulumu güncellendi. 296 dosyanın SHA-256 değerleri yayın çıktısıyla eşleşti. Kurulu uygulama geçici PostgreSQL 17 ile Demo modunda açıldı ve 12 üye oluştu. EXE, kurulum simgesi ve masaüstü kısayolunun simge hedefi doğrulandı. Temiz Windows kurulumu ve görev çubuğu simgesinin önbelleği sınanmadı.
 
 Windows Forms testinde sekiz modül 1050×700 ve 1280×820 boyutlarında açıldı. Örnek yanıtta başlık, kalın yazı ve madde işareti doğrulandı. Mod geçişi, yenileme, arama ve veri giriş pencerelerinin açılıp kapatılması kontrol edildi. Örnek PDF'nin altı değeri Genel Bakış ile eşleşti. Tüm kayıt ve onay düğmeleri elle doğrulanmadı.
 

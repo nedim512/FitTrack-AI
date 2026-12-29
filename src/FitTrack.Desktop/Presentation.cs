@@ -4,14 +4,38 @@ namespace FitTrack.Desktop;
 
 public sealed partial class MainForm
 {
-    internal static readonly Color Ink = Color.FromArgb(25, 49, 76);
-    internal static readonly Color Teal = Color.FromArgb(0, 116, 111);
-    internal static readonly Color Mint = Color.FromArgb(213, 247, 240);
-    private static readonly Color Slate = Color.FromArgb(75, 97, 123);
+    internal static readonly Icon BrandIcon = new(typeof(MainForm).Assembly.GetManifestResourceStream("FitTrack.Icon")!, 32, 32);
+    private static readonly Image Logo = Image.FromStream(typeof(MainForm).Assembly.GetManifestResourceStream("FitTrack.Logo")!);
+    private static bool dark;
+    private static Color Tone(int light, int night) => Color.FromArgb((dark ? night : light) | unchecked((int)0xff000000));
+    internal static Color Canvas => Tone(0xf2f4fb, 0x0d1022);
+    internal static Color Surface => Tone(0xffffff, 0x171b33);
+    internal static Color Ink => Tone(0x161b36, 0xeceefa);
+    internal static Color Side => Tone(0x171c45, 0x090b19);
+    internal static Color Blue => Tone(0x4a4ee0, 0x5559da);
+    internal static Color Red => Tone(0xd6335c, 0xff6b8b);
+    private static Color Amber => Tone(0xe89a0c, 0xffc24a);
+    private static Color Teal => Tone(0x0f8269, 0x3fd0a8);
+    private static Color Mint => Tone(0xd5f7f0, 0x153a38);
+    private static Color Slate => Tone(0x596080, 0x9ea5c6);
+    private static Color Line => Tone(0xe0e4f2, 0x2b3154);
+    private static Font Display(int size) => new("Arial Narrow", size, FontStyle.Bold, GraphicsUnit.Pixel);
     private readonly List<Button> navigation = [];
 
     internal static Font Face(int size, bool bold = false) =>
         new("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+
+    private sealed class RoundedButton : Button
+    {
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (Width < 14 || Height < 14) return;
+            using var outline = new System.Drawing.Drawing2D.GraphicsPath();
+            outline.AddRoundedRectangle(ClientRectangle, new Size(6, 6));
+            Region = new Region(outline);
+        }
+    }
 
     private static void DrawIcon(Graphics g, string icon, Rectangle rect, Color color)
     {
@@ -19,24 +43,36 @@ public sealed partial class MainForm
         TextRenderer.DrawText(g, icon, font, rect, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 
+    private void ApplyGridColors()
+    {
+        grid.BackgroundColor = grid.DefaultCellStyle.BackColor = grid.AlternatingRowsDefaultCellStyle.BackColor = Surface;
+        grid.DefaultCellStyle.ForeColor = grid.DefaultCellStyle.SelectionForeColor = Ink;
+        grid.DefaultCellStyle.SelectionBackColor = Tone(0xe8eaff, 0x34396b);
+        grid.GridColor = Line;
+        var headers = grid.ColumnHeadersDefaultCellStyle;
+        headers.ForeColor = headers.SelectionForeColor = Slate;
+        headers.BackColor = headers.SelectionBackColor = Surface;
+    }
+
     private void StyleGrid()
     {
+        ApplyGridColors();
         grid.EnableHeadersVisualStyles = false;
         grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-        grid.GridColor = Color.FromArgb(228, 235, 243);
+        grid.GridColor = Line;
         grid.ColumnHeadersHeight = 48;
         grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
             Font = Face(14, true), ForeColor = Ink, SelectionForeColor = Ink,
-            BackColor = Color.AliceBlue, SelectionBackColor = Color.AliceBlue, Padding = new Padding(6, 0, 0, 0)
+            BackColor = Surface, SelectionBackColor = Surface, Padding = new Padding(6, 0, 0, 0)
         };
         grid.RowTemplate.MinimumHeight = 49;
         grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
         grid.DefaultCellStyle.Padding = new Padding(7, 7, 7, 7);
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(249, 251, 254);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(222, 239, 251);
+        grid.AlternatingRowsDefaultCellStyle.BackColor = Surface;
+        grid.DefaultCellStyle.SelectionBackColor = Tone(0xe8eaff, 0x34396b);
         grid.DefaultCellStyle.SelectionForeColor = Ink;
         grid.CellPainting += (_, e) =>
         {
@@ -45,7 +81,7 @@ public sealed partial class MainForm
             var (bg, fg) = value switch
             {
                 "Aktif" or "İçeride" or "Geçerli" => (Mint, Teal),
-                "Planlandı" or "Çıktı" => (Color.Lavender, Ink),
+                "Planlandı" or "Çıktı" => (Tone(0xe8eaff, 0x34396b), Ink),
                 "Donduruldu" => (Color.PapayaWhip, Color.SaddleBrown),
                 _ => (Color.MistyRose, Color.Maroon)
             };
@@ -64,7 +100,7 @@ public sealed partial class MainForm
 
     private static Panel ReadingPanel(string caption, Control body)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(30) };
+        var panel = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(30) };
         panel.Controls.Add(body);
         panel.Controls.Add(new Label { Text = caption, Font = Face(14, true), ForeColor = Teal, Dock = DockStyle.Top, Height = 48 });
         return panel;
