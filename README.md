@@ -26,9 +26,19 @@ Paketlerde ad, gün cinsinden süre ve TL fiyatı düzenlenir. Üyelik başlatı
 
 Giriş/çıkış ekranı aktif üye ve geçerli, iptal edilmemiş, dondurulmamış üyelik arar. Aynı üyede birden fazla açık ziyaret engellenir. Ödeme borcu tek başına giriş engeli oluşturmaz.
 
-## Çalıştırma
+## Windows x64 kurulumu
 
-Windows, .NET 10 SDK ve Docker Desktop gerekir. Visual Studio ile `FitTrackAI.slnx` açılabilir.
+1. [Docker Desktop](https://www.docker.com/products/docker-desktop/) kurun ve Linux konteynerleriyle başlatın. Docker komutu PATH üzerinde bulunmalı. İlk açılışta PostgreSQL 17 imajını indirmek için internet ve boş bir 15432 TCP portu gerekir.
+2. Teslim klasöründeki `Setup.exe` dosyasını çalıştırın. Uygulama mevcut Windows kullanıcısına kurulur. .NET 10 masaüstü çalışma zamanı pakete dahildir. PostgreSQL ayrı bir Docker konteynerinde çalışır.
+3. Başlat menüsünden **FitTrack AI** uygulamasını açın. Uygulama otomatik olarak Demo moduna bağlanır. İlk indirme zaman alabilir. Docker hazır olduktan sonra gerekirse **Bağlan / Mod değiştir** ile tekrar deneyin.
+
+Veriler `fittrack-postgres-data` biriminde, yerel veritabanı parolası `%LOCALAPPDATA%\FitTrackAI\database.local.json` dosyasında tutulur. Bu dosya kişiseldir. Kurulum paketine veya repoya eklemeyin. Önceki sürümle oluşturulan birimi kullanıyorsanız eski yerel ayar dosyasını bu konuma kopyalayın. Kaldırma işlemi Docker verilerini ve bu dosyayı korur.
+
+Mevcut bir PostgreSQL sunucusu için uygulamayı başlatmadan önce `FITTRACK_DEMO_CONNECTION` ve `FITTRACK_STANDARD_CONNECTION` ortam değişkenlerini güvenli biçimde tanımlayabilirsiniz. İlgili veritabanlarını önceden oluşturun ve kullanıcıya tablo oluşturma, okuma ve yazma yetkisi verin. İki bağlantı da tanımlıysa Docker gerekmez.
+
+## Kaynaktan çalıştırma
+
+Windows, .NET 10 hedefini destekleyen SDK, PowerShell 7.2+ ve Docker Desktop gerekir. Visual Studio ile `FitTrackAI.slnx` açılabilir.
 
 ```powershell
 ./scripts/Start-Local.ps1
@@ -42,13 +52,28 @@ Eski aktivite prototipinin tabloları mevcut veritabanlarında korunur, uygulama
 
 ## Gemini
 
-Uygulamayı başlatan süreçte `GEMINI_API_KEY` ve hesabınızda kullanılabilir bir model için `GEMINI_MODEL` ortam değişkenlerini ayarlayın. Anahtarı koda veya Git'e yazmayın. **Anonim verileri analiz et** yalnızca Genel Bakış ekranındaki altı sayısal toplamını gönderir. Üye adları, telefonlar, kimlikler ve bireysel kayıtlar gönderilmez. Anahtar yoksa açık uyarı gösterilir. Harici API ücret ve kota koşulları hesaba bağlıdır.
+1. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden projeniz için bir anahtar oluşturun.
+2. **Yapay Zekâ Asistanı → Gemini ayarları** bölümünde anahtarınızı maskeli alana yapıştırın. Gerekirse model adını hesabınızda kullanılabilen bir modelle değiştirin.
+3. **Kaydet → Anonim verileri analiz et** düğmelerine basın. Yalnızca Genel Bakış ekranındaki altı toplam ve analiz talimatı gönderilir. API kotası ve ücretler hesaba bağlıdır.
+
+Formdan girilen anahtar sadece o oturumun belleğinde tutulur. İsteğe bağlı olarak `GEMINI_API_KEY` ve `GEMINI_MODEL` ortam değişkenleri okunur. Anahtarınızı paylaşmayın veya kaynak koda yazmayın.
 
 API sözleşmesi https://ai.google.dev/api/generate-content üzerinden uygulanmıştır. Gerçek servis doğrulaması için geçerli anahtar ve model gerekir. Otomatik HTTP testi harici servise bağlanmadan istek/yanıt biçimini doğrular.
 
 ## PDF
 
 **PDF Raporu → PDF kaydet**, seçili veritabanının güncel Genel Bakış değerlerini Türkçe karakterleri destekleyen gerçek PDF dosyasına yazar. Windows Arial fontları dosyaya gömülür. Bu özellik uygulama çıktısıdır. Yazılı ders raporu ve PowerPoint bu aşamada hazırlanmamıştır.
+
+## Kurulum paketini yeniden üretme
+
+Proje kökünde Inno Setup 6 ile aşağıdaki PowerShell komutlarını çalıştırın. Derleyici yolu kullanıcı başına kurulum içindir.
+
+```powershell
+dotnet publish src/FitTrack.Desktop -c Release -r win-x64 --self-contained true -o output/publish
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" scripts/Setup.iss
+```
+
+Çıktı `output/Teslim/Setup.exe` konumundadır.
 
 ## Doğrulama
 
